@@ -92,10 +92,11 @@ class DiscoveryPresenceTest {
     }
 
     @Test void heartbeatKeepsUserAndOthersSeeDrop() throws Exception {
-        try (Socket ali = join("ali"); Socket ayse = join("ayse")) {
+        try (Socket ali = join("ali")) {
             BufferedReader in = new BufferedReader(new InputStreamReader(ali.getInputStream(), StandardCharsets.UTF_8));
             assertEquals("OK JOIN", in.readLine());
             assertEquals("USERS ali", in.readLine());
+            Socket ayse = join("ayse");                          // ali'nin katılması bittikten sonra
             assertEquals("USERS ali,ayse", in.readLine());
             // 1,5 s boyunca yalnızca ali heartbeat yollar: ayşe düşer, ali kalır
             for (int i = 0; i < 15; i++) {
@@ -104,6 +105,7 @@ class DiscoveryPresenceTest {
             }
             assertEquals("USERS ali", in.readLine());
             assertFalse(ali.isClosed());
+            ayse.close();
         }
     }
 }

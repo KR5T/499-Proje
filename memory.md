@@ -50,9 +50,14 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] **Adım 6, UDP keşif + heartbeat:** sunucuda `DiscoveryResponder`, `PresenceMonitor`, `ClientHandler.kick()`; client'ta `Discovery` (255.255.255.255 + her arayüzün subnet broadcast'ı, sonuçlar ip:port ile tekilleştirilir), `ServerInfo`, `HeartbeatSender` (`LanLinkClient` bağlanınca başlatır, kopunca/kapanınca durdurur). CLI: `--cli ali` (IP'siz, keşifle) veya `--cli <IP> ali`. Testler: `DiscoveryPresenceTest` 4, `DiscoveryTest` 4 (süreler testte kısaltılıyor). Gerçek keşif bu PC'de 19 ms'de 192.168.1.17'yi buldu.
   **Dikkat:** artık heartbeat yollamayan bağlantı 15 s'de düşer, telnet ile elle deneme 15 s'den uzun sürmez.
 
-## Sıradaki iş: Adım 7, dosya transferi
-- Rehber s. 22–25: `readLineRaw`, `FileSender`, `FileReceiver`, SHA-256, `results/throughput.csv`, CLI'a `/send`. `ResultsLog.append(file, header, row)` imzası rehberdekinden farklı (başlık satırı da alıyor).
-- Sonra Adım 8 (GUI, s. 25–27). Rapor: Architecture + Implementation bölümleri Adım 7'den sonra diyagramla yazılacak.
+- [x] **Adım 7, dosya transferi:** `FileSender` (port 0, ad boşluk→`_`, `results/throughput.csv`), `FileReceiver` (`readLineRaw`, `../` engeli, hash tutmazsa siler), `LanLinkClient.offerFile/answerFile`. CLI: `/send <nick> <dosya>`, `/accept <nick>`, `/reject <nick>`, iner: `downloads/` (gitignore'da). `FileTransferTest` 8 test (1 KB, 10 MB, boş dosya, bozuk hash, path traversal, ret, sunucu üzerinden uçtan uca).
+- [x] **Adım 8, JavaFX GUI:** `client/gui/LanLinkApp` (Bağlan ekranı: keşif listesi, Yenile, manuel IP, takma ad; Sohbet ekranı: kullanıcı listesi, seçiliyse PM, "Herkese yaz", Dosya gönder, Ping, ilerleme çubuğu, kabul/ret penceresi, 409 uyarısı, kopunca yeniden bağlanma). `Launcher`: argümansız GUI, `--cli` ile CLI. Bağlan ekranı ekran görüntüsüyle doğrulandı; sohbet ekranını kullanıcı deneyecek.
+- 63 test; `DiscoveryPresenceTest`'teki yarış (iki kullanıcı aynı anda JOIN) düzeltildi, 3 kez üst üste yeşil.
+- **Claude için:** kullanıcının ekranında SendKeys/fare simülasyonu YAPMA (tuşlar Claude Code terminaline gitti, "ali" mesajı olarak gönderildi). GUI'yi kontrol için yalnızca ekran görüntüsü.
+
+## Sıradaki iş
+- Kullanıcı GUI'yi denesin (iki pencere + sunucu). Sonra Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
+- Rapor: Introduction, System Architecture (diyagramlı), Protocol Design dolu. Sırada Implementation; Testing/Results ölçümlerden sonra.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
@@ -74,8 +79,8 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] 4: Sunucu: `LanLinkServer`, `ClientHandler`, `ClientRegistry`. Otomatik test yazıldı; telnet ile elle deneme hâlâ yapılabilir. (K2)
 - [x] 5: Client + CLI: `LanLinkClient`, `ClientListener`, `CliMain` (K5)
 - [x] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
-- [ ] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)
-- [ ] 8: JavaFX GUI: `LanLinkApp`, `Launcher` (K5)
+- [x] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)
+- [x] 8: JavaFX GUI: `LanLinkApp`, `Launcher` (K5)
 - [ ] 9: JAR'lar. Client JAR'ı her işletim sisteminde ayrı derlenir.
 - [ ] Önemli metotların üstüne `// Kaynak: <link>` (uydurma link yok).
 

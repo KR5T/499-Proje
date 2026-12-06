@@ -12,6 +12,9 @@ target/
 Thumbs.db
 desktop.ini
 
+# Client'ın aldığı dosyalar
+downloads/
+
 # Test dosyaları ve büyük çıktılar
 *.bin
 *.log

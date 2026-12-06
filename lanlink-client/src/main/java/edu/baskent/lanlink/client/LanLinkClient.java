@@ -135,6 +135,16 @@ public class LanLinkClient {
 
     public void ping(long seq) throws IOException { send(Message.of(Command.PING, seq, System.currentTimeMillis())); }
 
+    /** FILE_OFFER <alıcı> <ad> <boyut> <dataPort>; sunucu gönderenin IP'sini ekleyip alıcıya iletir. */
+    public void offerFile(String to, FileSender sender) throws IOException {
+        send(Message.of(Command.FILE_OFFER, to, sender.name(), sender.size(), sender.port()));
+    }
+
+    /** Gelen teklife cevap: FILE_ACCEPT / FILE_REJECT <gönderen> <ad>. */
+    public void answerFile(String from, String fileName, boolean accept) throws IOException {
+        send(Message.of(accept ? Command.FILE_ACCEPT : Command.FILE_REJECT, from, fileName));
+    }
+
     public void close() {
         closedByUser = true;
         running = false;
