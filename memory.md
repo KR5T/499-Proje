@@ -44,15 +44,18 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - **Rapor Claude Docs'ta yazılıyor:** "LANLink — Project Report", https://claude.ai/artifact/EWkRU2g7K4RUaC9TJhQiDw (İngilizce). Dolu bölümler: Introduction, Protocol Design. Her adım bitince ilgili bölüm doldurulur.
 - Kod `main` çalışma ağacında; branch/PR sorusu cevaplanmadı. Commit yine kullanıcının onayıyla.
 
-## Sıradaki iş: Adım 5, client çekirdeği + CLI
-- Rehber s. 14–18: `ClientListener`, `LanLinkClient`, `CliMain`, yeniden bağlanma, `--ping` RTT ölçümü.
-- Sonra Adım 6 (UDP keşif + heartbeat, s. 18–22), 7 (dosya transferi, s. 22–25), 8 (GUI, s. 25–27).
+- [x] **Adım 5, client + CLI:** `ClientListener`, `LanLinkClient` (+ `reconnect()`: 3 deneme, 2 s), `CliMain` (`--ping <etiket>` → `results/rtt_<etiket>.csv`), `ResultsLog` (Adım 7'den öne alındı), geçici `Launcher` (sadece `--cli`; GUI Adım 8'de). `LanLinkClientTest` 5 test; client pom'a sunucu **test kapsamında** eklendi. CLI klavye girişi konsol kod sayfasıyla okunuyor (Windows'ta Türkçe bozulmasın). JAR'larla elle deneme yapıldı.
+  Çalıştırma: `java -jar lanlink-server\target\lanlink-server.jar lab` ve `java -jar lanlink-client\target\lanlink-client.jar --cli 127.0.0.1 ali`
+
+## Sıradaki iş: Adım 6, UDP keşif + heartbeat
+- Rehber s. 18–22: `DiscoveryResponder`, `PresenceMonitor`, `ClientHandler.kick()`, `Discovery` + `ServerInfo`, `HeartbeatSender`. CLI'da IP verilmezse keşif.
+- Sonra Adım 7 (dosya transferi, s. 22–25), 8 (GUI, s. 25–27).
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
 - Bu repoda commit e-postası gizlilik için GitHub noreply adresi (`.git/config`'te yerel ayar). **Değiştirme.**
 - PDF'ler `.gitignore`'da (isim içeriyorlar, repo public).
-- Commit mesajı PowerShell'de here-string ile verilemiyor; mesajı geçici bir dosyaya yazıp `git commit -F <dosya>` kullan.
+- Commit mesajı PowerShell'de here-string ile verilemiyor; mesajı geçici bir dosyaya yazıp `git commit -F <dosya>` kullan. Dosyayı **Write aracıyla** yaz: PowerShell 5.1 `Set-Content -Encoding utf8` başa BOM koyuyor (`277f9d9`'un başlığında BOM var, düzeltilmedi).
 
 ## Yapılacaklar
 
@@ -66,7 +69,7 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 **Kod (Rehber Adım 3–9)**
 - [x] 3: Protokol: `ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser` + `ParserTest` (K1)
 - [x] 4: Sunucu: `LanLinkServer`, `ClientHandler`, `ClientRegistry`. Otomatik test yazıldı; telnet ile elle deneme hâlâ yapılabilir. (K2)
-- [ ] 5: Client + CLI: `LanLinkClient`, `ClientListener`, `CliMain` (K5)
+- [x] 5: Client + CLI: `LanLinkClient`, `ClientListener`, `CliMain` (K5)
 - [ ] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
 - [ ] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)
 - [ ] 8: JavaFX GUI: `LanLinkApp`, `Launcher` (K5)

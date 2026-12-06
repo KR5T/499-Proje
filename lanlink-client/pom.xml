@@ -24,6 +24,13 @@
       <artifactId>javafx-controls</artifactId>
       <version>21.0.2</version>
     </dependency>
+    <!-- Sadece testlerde: client'ı gerçek sunucuya karşı denemek için (JAR'a girmez) -->
+    <dependency>
+      <groupId>edu.baskent.lanlink</groupId>
+      <artifactId>lanlink-server</artifactId>
+      <version>1.0.0</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <!-- Adım 9: tek çalıştırılabilir JAR (target/lanlink-client.jar). Main = Launcher, LanLinkApp değil. -->
