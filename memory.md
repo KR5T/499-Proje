@@ -61,14 +61,15 @@
 9. Wireshark ilk denemede C dolu olduğu için başarısız oldu (hata 112). C tarandı. Önbellekler ve hiberfil.sys için kullanıcıdan onay çıkmadı, **dokunulmadı**.
 10. C'de yer açmak için kullanıcının onayıyla kişisel dosyalar D'ye **taşındı** (hiçbir şey silinmedi, her dosya doğrulandı). C'de ~13,8 GB boş yer açıldı.
 11. Wireshark 4.6.10 → `D:\Dev\Wireshark`, Npcap 1.90 ve Telnet Client kuruldu.
-12. Hepsi doğrulandı: `java -version` 17, `mvn -v` Java 17, `tshark -D` Wi-Fi'ı görüyor, `telnet` var. Geçici kurulum dosyaları silindi. D'de toplam 4,6 GB kullanıldı.
+$113. Git reposu kuruldu: remote `https://github.com/KR5T/499-Proje.git`, branch `main`. Bu repoda commit e-postası GitHub noreply adresi (gizlilik için). PDF'ler `.gitignore`'da: isim içerdikleri için public repoya konmuyor, ekibe ayrıca paylaşılıyor.
 
 ## 5. Yapılacaklar
 
 ### 5.1 Hemen (Gün 0 / Gün 1 sabahı)
 - [ ] Açık terminalleri ve VS Code'u kapatıp yeniden aç. `java -version` 17 göstermeli.
 - [ ] IntelliJ'i ilk kez aç ve ücretsiz kullanımı seç.
-- [ ] GitHub'da **`lanlink`** reposunu aç. 5 kişiyi collaborator ekle, `main` branch'ini korumaya al (Settings → Branches).
+- [x] GitHub reposu: **https://github.com/KR5T/499-Proje** (public). `D:\499 Proje` buna bağlı, ilk commit gönderildi.
+- [ ] 5 kişiyi collaborator ekle (davetleri kabul etmeleri gerekiyor), `main` branch'ini korumaya al.
 - [ ] Mac'li ekip üyelerine `MAC_KURULUM_Claude_Code_icin.md` dosyasını gönder.
 - [ ] Hocaya sor: "netem yerine **clumsy** (Windows) kullanabilir miyiz?" Cevap hayırsa VM'i kimin kuracağını belirle (K6, RAM'i 8 GB üstü olan biri).
 - [ ] Hocanın **Word rapor şablonunu** iste.
