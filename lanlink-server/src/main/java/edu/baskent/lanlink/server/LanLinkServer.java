@@ -31,8 +31,9 @@ public class LanLinkServer {
     public static void main(String[] args) throws IOException {
         String name = args.length > 0 ? args[0] : "lab";
         LanLinkServer server = new LanLinkServer();
-        // Adım 6: new DiscoveryResponder(name, server.registry()).start(); new PresenceMonitor(server.registry()).start();
-        System.out.println("LANLink server '" + name + "' on TCP " + Constants.TCP_PORT);
+        new DiscoveryResponder(name, server.registry()).start();
+        new PresenceMonitor(server.registry()).start();
+        System.out.println("LANLink server '" + name + "' on TCP " + Constants.TCP_PORT + ", UDP " + Constants.UDP_PORT);
         server.serve(new ServerSocket(Constants.TCP_PORT));
     }
 }

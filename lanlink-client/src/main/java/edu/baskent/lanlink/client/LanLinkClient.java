@@ -1,6 +1,7 @@
 package edu.baskent.lanlink.client;
 
 import edu.baskent.lanlink.common.Command;
+import edu.baskent.lanlink.common.Constants;
 import edu.baskent.lanlink.common.Message;
 import edu.baskent.lanlink.common.Parser;
 import edu.baskent.lanlink.common.ProtocolException;
@@ -30,6 +31,9 @@ public class LanLinkClient {
     private volatile boolean closedByUser;
     private String host, nick;
     private int port;
+    private HeartbeatSender heartbeat;
+    int heartbeatUdpPort = Constants.UDP_PORT;                // testler kendi UDP portunu ve
+    long heartbeatIntervalMs = Constants.HEARTBEAT_INTERVAL_MS; // daha kısa aralığı verir
 
     public LanLinkClient(ClientListener l) { this.listener = l; }
 
@@ -46,6 +50,12 @@ public class LanLinkClient {
         reader.setDaemon(true);
         reader.start();
         send(Message.of(Command.JOIN, nick));
+        stopHeartbeat();
+        heartbeat = new HeartbeatSender(host, nick, heartbeatUdpPort, heartbeatIntervalMs);
+    }
+
+    private synchronized void stopHeartbeat() {
+        if (heartbeat != null) { heartbeat.close(); heartbeat = null; }
     }
 
     /**
@@ -82,6 +92,7 @@ public class LanLinkClient {
         } catch (IOException ignored) {
         } finally {
             running = false;
+            stopHeartbeat();
             listener.onDisconnected();
         }
     }
@@ -127,6 +138,7 @@ public class LanLinkClient {
     public void close() {
         closedByUser = true;
         running = false;
+        stopHeartbeat();
         try { send(new Message(Command.BYE, "")); } catch (IOException ignored) {}
         try { socket.close(); } catch (IOException ignored) {}
     }

@@ -47,15 +47,18 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] **Adım 5, client + CLI:** `ClientListener`, `LanLinkClient` (+ `reconnect()`: 3 deneme, 2 s), `CliMain` (`--ping <etiket>` → `results/rtt_<etiket>.csv`), `ResultsLog` (Adım 7'den öne alındı), geçici `Launcher` (sadece `--cli`; GUI Adım 8'de). `LanLinkClientTest` 5 test; client pom'a sunucu **test kapsamında** eklendi. CLI klavye girişi konsol kod sayfasıyla okunuyor (Windows'ta Türkçe bozulmasın). JAR'larla elle deneme yapıldı.
   Çalıştırma: `java -jar lanlink-server\target\lanlink-server.jar lab` ve `java -jar lanlink-client\target\lanlink-client.jar --cli 127.0.0.1 ali`
 
-## Sıradaki iş: Adım 6, UDP keşif + heartbeat
-- Rehber s. 18–22: `DiscoveryResponder`, `PresenceMonitor`, `ClientHandler.kick()`, `Discovery` + `ServerInfo`, `HeartbeatSender`. CLI'da IP verilmezse keşif.
-- Sonra Adım 7 (dosya transferi, s. 22–25), 8 (GUI, s. 25–27).
+- [x] **Adım 6, UDP keşif + heartbeat:** sunucuda `DiscoveryResponder`, `PresenceMonitor`, `ClientHandler.kick()`; client'ta `Discovery` (255.255.255.255 + her arayüzün subnet broadcast'ı, sonuçlar ip:port ile tekilleştirilir), `ServerInfo`, `HeartbeatSender` (`LanLinkClient` bağlanınca başlatır, kopunca/kapanınca durdurur). CLI: `--cli ali` (IP'siz, keşifle) veya `--cli <IP> ali`. Testler: `DiscoveryPresenceTest` 4, `DiscoveryTest` 4 (süreler testte kısaltılıyor). Gerçek keşif bu PC'de 19 ms'de 192.168.1.17'yi buldu.
+  **Dikkat:** artık heartbeat yollamayan bağlantı 15 s'de düşer, telnet ile elle deneme 15 s'den uzun sürmez.
+
+## Sıradaki iş: Adım 7, dosya transferi
+- Rehber s. 22–25: `readLineRaw`, `FileSender`, `FileReceiver`, SHA-256, `results/throughput.csv`, CLI'a `/send`. `ResultsLog.append(file, header, row)` imzası rehberdekinden farklı (başlık satırı da alıyor).
+- Sonra Adım 8 (GUI, s. 25–27). Rapor: Architecture + Implementation bölümleri Adım 7'den sonra diyagramla yazılacak.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
 - Bu repoda commit e-postası gizlilik için GitHub noreply adresi (`.git/config`'te yerel ayar). **Değiştirme.**
 - PDF'ler `.gitignore`'da (isim içeriyorlar, repo public).
-- Commit mesajı PowerShell'de here-string ile verilemiyor; mesajı geçici bir dosyaya yazıp `git commit -F <dosya>` kullan. Dosyayı **Write aracıyla** yaz: PowerShell 5.1 `Set-Content -Encoding utf8` başa BOM koyuyor (`277f9d9`'un başlığında BOM var, düzeltilmedi).
+- Commit mesajı PowerShell'de here-string ile verilemiyor; mesajı geçici bir dosyaya yazıp `git commit -F <dosya>` kullan. Dosyayı **Write aracıyla, yeni bir dosya olarak** yaz ve commit'ten sonra sil: PowerShell 5.1 `Set-Content -Encoding utf8` başa BOM koyuyor, Write da var olan dosyanın BOM'unu koruyor (`277f9d9` ve `adcb989` başlıklarında BOM var, düzeltilmedi).
 
 ## Yapılacaklar
 
@@ -70,7 +73,7 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] 3: Protokol: `ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser` + `ParserTest` (K1)
 - [x] 4: Sunucu: `LanLinkServer`, `ClientHandler`, `ClientRegistry`. Otomatik test yazıldı; telnet ile elle deneme hâlâ yapılabilir. (K2)
 - [x] 5: Client + CLI: `LanLinkClient`, `ClientListener`, `CliMain` (K5)
-- [ ] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
+- [x] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
 - [ ] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)
 - [ ] 8: JavaFX GUI: `LanLinkApp`, `Launcher` (K5)
 - [ ] 9: JAR'lar. Client JAR'ı her işletim sisteminde ayrı derlenir.

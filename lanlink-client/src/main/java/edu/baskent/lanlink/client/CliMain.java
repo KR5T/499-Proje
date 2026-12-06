@@ -6,6 +6,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -14,18 +15,27 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Komut satırı client'ı: klavyeden komut okur, gelenleri ekrana basar.
- * Kullanım: CliMain <sunucuIP> <nick> [--ping <etiket>]
+ * Kullanım: CliMain [sunucuIP] <nick> [--ping <etiket>]  (IP verilmezse UDP ile aranır)
  */
 public class CliMain {
     static final String HELP = "Komutlar: <metin> herkese | /pm <nick> <metin> | /list | /ping | /quit";
+    static final String USAGE = "Kullanım: CliMain [sunucuIP] <nick> [--ping <etiket>]";
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 2) {
-            System.out.println("Kullanım: CliMain <sunucuIP> <nick> [--ping <etiket>]");
+        List<String> pos = new ArrayList<>();
+        String label = null;
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equals("--ping") && i + 1 < args.length) label = args[++i];
+            else pos.add(args[i]);
+        }
+        final String pingLabel = label;
+        if (pos.isEmpty() || pos.size() > 2) {
+            System.out.println(USAGE);
             return;
         }
-        String host = args[0], nick = args[1];             // ör: java -jar client.jar --cli 192.168.1.20 ali
-        String pingLabel = args.length >= 4 && args[2].equals("--ping") ? args[3] : null;
+        String nick = pos.get(pos.size() - 1);
+        String host = pos.size() == 2 ? pos.get(0) : findServer();   // ör: --cli 192.168.1.20 ali  veya  --cli ali
+        if (host == null) return;
 
         LanLinkClient[] holder = new LanLinkClient[1];
         LanLinkClient c = new LanLinkClient(new ClientListener() {
@@ -79,6 +89,20 @@ public class CliMain {
             }
         }
         c.close();
+    }
+
+    /** UDP keşif; bulunamazsa null (kullanıcı IP'yi elle yazarak tekrar çalıştırır). */
+    private static String findServer() throws IOException {
+        System.out.println("Sunucu aranıyor (UDP " + Constants.UDP_PORT + ")...");
+        List<ServerInfo> found = Discovery.discover();
+        if (found.isEmpty()) {
+            System.out.println("Sunucu bulunamadı. IP'yi elle verin. " + USAGE);
+            return null;
+        }
+        for (ServerInfo s : found)
+            System.out.println("Bulundu: '" + s.name() + "' " + s.ip() + ":" + s.port() + " (" + s.discoveryMs() + " ms)");
+        ServerInfo s = found.get(0);
+        return s.ip();
     }
 
     /** T1–T3 için: 60 saniye boyunca saniyede bir PING; sonuçlar results/rtt_<etiket>.csv. */

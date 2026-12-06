@@ -94,6 +94,11 @@ public class ClientHandler implements Runnable {
         return h;
     }
 
+    /** PresenceMonitor çağırır: soket kapanınca run() biter, finally listeyi günceller. */
+    public void kick() {
+        try { socket.close(); } catch (IOException ignored) {}
+    }
+
     /** Aynı sokete iki thread aynı anda yazmasın diye synchronized. */
     public synchronized void send(Message m) {
         try {
