@@ -61,7 +61,7 @@
 9. Wireshark ilk denemede C dolu olduğu için başarısız oldu (hata 112). C tarandı. Önbellekler ve hiberfil.sys için kullanıcıdan onay çıkmadı, **dokunulmadı**.
 10. C'de yer açmak için kullanıcının onayıyla kişisel dosyalar D'ye **taşındı** (hiçbir şey silinmedi, her dosya doğrulandı). C'de ~13,8 GB boş yer açıldı.
 11. Wireshark 4.6.10 → `D:\Dev\Wireshark`, Npcap 1.90 ve Telnet Client kuruldu.
-$113. Git reposu kuruldu: remote `https://github.com/KR5T/499-Proje.git`, branch `main`. Bu repoda commit e-postası GitHub noreply adresi (gizlilik için). PDF'ler `.gitignore`'da: isim içerdikleri için public repoya konmuyor, ekibe ayrıca paylaşılıyor.
+$1$114. Proje iskeleti (Rehber Adım 2) kuruldu: parent pom + `lanlink-common`/`lanlink-server`/`lanlink-client`, `Constants`, Maven Wrapper, shade eklentisi. `mvnw.cmd package` → BUILD SUCCESS. Sıradaki iş: Adım 3 (protokol kütüphanesi).
 
 ## 5. Yapılacaklar
 
@@ -76,11 +76,11 @@ $113. Git reposu kuruldu: remote `https://github.com/KR5T/499-Proje.git`, branch
 - [ ] K1–K6 görev dağılımında isimleri doldur (Yol Haritası, Bölüm 4).
 
 ### 5.2 Proje iskeleti (Rehber Adım 2)
-- [ ] Repoyu klonla (ör. `D:\499 Proje\lanlink`).
-- [ ] Parent `pom.xml` + 3 modül (`lanlink-common`, `lanlink-server`, `lanlink-client`). Java 17, JUnit 5.10.2, JavaFX 21.0.2.
-- [ ] **Maven Wrapper ekle:** `mvn wrapper:wrapper`. Böylece Mac'liler ve VM Maven kurmadan `./mvnw` kullanabilir.
-- [ ] `Constants` sınıfı, `.gitignore`, `README`.
-- [ ] Kontrol: kök klasörde `mvn package` → **BUILD SUCCESS**.
+- [x] Repo kökü = `D:\499 Proje` (rehberdeki `lanlink/` klasörü burası).
+- [x] Parent `pom.xml` + 3 modül (`lanlink-common`, `lanlink-server`, `lanlink-client`). Java 17, JUnit 5.10.2, JavaFX 21.0.2.
+- [x] **Maven Wrapper eklendi** (3.9.16): `mvn wrapper:wrapper`. Böylece Mac'liler ve VM Maven kurmadan `./mvnw` kullanabilir.
+- [x] `Constants` sınıfı, `.gitignore`, `.gitattributes` (`mvnw` LF), `README`. Shade eklentisi şimdiden pom'larda (main sınıfları henüz yok).
+- [x] Kontrol: `mvnw.cmd package` → **BUILD SUCCESS** (2026-12-06).
 
 ### 5.3 Kod (Gün 1, Rehber Adım 3–9)
 - [ ] Adım 3: Protokol kütüphanesi (`ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser`) + `ParserTest` (Türkçe "şişli çiçek" testi dahil). Sorumlu: K1.

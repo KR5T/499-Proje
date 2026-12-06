@@ -1,0 +1,10 @@
+# Windows ve Mac aynı repoda: satır sonlarını git yönetsin
+* text=auto
+
+# Mac/Linux betikleri LF olmalı, yoksa ./mvnw "bad interpreter" hatası verir
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+
+*.jar binary
+*.pcapng binary

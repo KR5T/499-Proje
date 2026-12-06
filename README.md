@@ -18,10 +18,10 @@ Kontrol: `java -version` → 17.x, `mvn -v` → Java 17.
 
 ## Derleme ve çalıştırma
 
-Bu bölüm iskelet kurulunca doldurulacak.
+Maven kurmanıza gerek yok, repodaki wrapper kullanılır (ilk çalıştırmada Maven'ı kendisi indirir).
 
 ```bash
-mvn package
+./mvnw package          # Windows: mvnw.cmd package
 java -jar lanlink-server/target/lanlink-server.jar lab
 java -jar lanlink-client/target/lanlink-client.jar
 ```
