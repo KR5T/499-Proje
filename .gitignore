@@ -1,0 +1,23 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ / VS Code
+.idea/
+*.iml
+.vscode/
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test dosyaları ve büyük çıktılar
+*.bin
+*.log
+
+# Wireshark kayıtları büyük olabilir; rapora girecek olanlar elle eklenir (git add -f)
+*.pcapng
+
+# Ekip içi belgeler (isim içeriyor); repoya konmaz, ekibe ayrıca paylaşılır
+*.pdf
