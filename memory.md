@@ -10,7 +10,6 @@
 - Kullanıcı işletim sistemiyle uğraşmak istemiyor: **Ubuntu/VM kurulmayacak.**
 - Türkçe, sade anlat. Kullanıcı Windows (PowerShell) kullanıyor, Mac'i yok.
 - Hafıza bu dosyada tutulur, Claude'un genel hafızasında değil.
-
 ## Proje
 - **LANLink:** LAN'da sunucu IP'si yazmadan sohbet ve client'tan client'a dosya transferi. Bilgisayar ağları dersi, 6 kişilik ekip.
 - **Teknoloji:** Java 17, Maven, JavaFX 21, JUnit 5. Paket adı: `edu.baskent.lanlink`.
@@ -18,7 +17,7 @@
 - **Portlar:** TCP 5050 (kontrol), UDP 5051 (keşif, `LANLINK/1` öneki).
 - **Repo:** https://github.com/KR5T/499-Proje (public). Yerelde `D:\499 Proje`.
 - **Takvim:** 2026-12-06 kod · 2026-12-07 ölçüm, rapor, prova · **2026-12-08 sunum**.
-- **Kaynak PDF'ler** (repoda yok, isim içeriyor): *Yol Haritası* (plan, K1–K6 görevleri, T1–T9) ve *Implementasyon Rehberi* (12 adım, tüm sınıfların örnek kodu).
+- **Kaynak PDF** (repoda yok, isim içeriyor): *Implementasyon Rehberi* (12 adım, tüm sınıfların örnek kodu, T1–T9 ölçümleri, rapor yapısı). Her şey bundan takip ediliyor. *Yol Haritası* PDF'i kullanılmadığı için 2026-12-06'da Geri Dönüşüm Kutusu'na atıldı.
   Okumak için: `py -3.12` + `pypdf` (geçici bir klasöre `pip install --target`).
 
 ## Derleme
@@ -37,13 +36,18 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] **GitHub reposu açıldı** ve bağlandı. Bir ekip arkadaşı collaborator olarak eklendi.
 - [x] **Proje iskeleti (Rehber Adım 2):** parent `pom.xml` + 3 modül, `Constants` sınıfı, Maven Wrapper (`mvnw`), shade eklentisi (JAR üretimi), `.gitignore`, `.gitattributes`, `README.md`. `.\mvnw.cmd package` → **BUILD SUCCESS**.
 
-## Sıradaki iş: Adım 3, protokol kütüphanesi
-- Kod rehberde hazır: *Implementasyon Rehberi* PDF'inde sayfa 6–10 (`ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser`, komut/alan tablosu, `ParserTest` örnekleri + Türkçe "şişli çiçek" testi).
-- Plan: Claude yazar, `.\mvnw.cmd test` ile testleri yeşile getirir, **sonucu kullanıcıya gösterir. Commit'e kullanıcı karar verir.**
+- [x] **Adım 3, protokol kütüphanesi:** `ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser` + `ParserTest` (34 test, Türkçe ve bayt sınırı dahil). Yeşil.
+- [x] **Adım 4, sunucu çekirdeği:** `ClientRegistry`, `ClientHandler`, `LanLinkServer` (`serve(ServerSocket)` testte port 0 ile açılabilsin diye ayrıldı) + `ServerCoreTest` (8 test: grup/özel mesaj, 409, 401, 400/404/413, kopma, BYE, dosya teklifi aktarımı). Yeşil.
 
-**Açık sorular (başlamadan önce kullanıcıya sor):**
-- K1 (protokol sorumlusu) kim? Kullanıcının kendisi mi?
-- Doğrudan `main`'e mi yazılacak, yoksa `feature/protocol` branch'i + pull request ile mi (rehberin önerdiği düzen)?
+## Kararlar (2026-12-06)
+- **K1–K6'nın hepsi kullanıcıda.** Ekip yazmıyor; Claude adımları sırayla yazar.
+- **Rapor Claude Docs'ta yazılıyor:** "LANLink — Project Report", https://claude.ai/artifact/EWkRU2g7K4RUaC9TJhQiDw (İngilizce). Dolu bölümler: Introduction, Protocol Design. Her adım bitince ilgili bölüm doldurulur.
+- Kod `main` çalışma ağacında; branch/PR sorusu cevaplanmadı. Commit yine kullanıcının onayıyla.
+
+## Sıradaki iş: Adım 5, client çekirdeği + CLI
+- Rehber s. 14–18: `ClientListener`, `LanLinkClient`, `CliMain`, yeniden bağlanma, `--ping` RTT ölçümü.
+- Sonra Adım 6 (UDP keşif + heartbeat, s. 18–22), 7 (dosya transferi, s. 22–25), 8 (GUI, s. 25–27).
+- PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
 - Bu repoda commit e-postası gizlilik için GitHub noreply adresi (`.git/config`'te yerel ayar). **Değiştirme.**
@@ -60,8 +64,8 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [ ] Mac'liler `MAC_KURULUM_Claude_Code_icin.md` ile kurulum yapsın.
 
 **Kod (Rehber Adım 3–9)**
-- [ ] 3: Protokol: `ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser` + `ParserTest` (K1)
-- [ ] 4: Sunucu: `LanLinkServer`, `ClientHandler`, `ClientRegistry`. Telnet ile elle test. (K2)
+- [x] 3: Protokol: `ErrorCode`, `ProtocolException`, `Command`, `Message`, `Parser` + `ParserTest` (K1)
+- [x] 4: Sunucu: `LanLinkServer`, `ClientHandler`, `ClientRegistry`. Otomatik test yazıldı; telnet ile elle deneme hâlâ yapılabilir. (K2)
 - [ ] 5: Client + CLI: `LanLinkClient`, `ClientListener`, `CliMain` (K5)
 - [ ] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
 - [ ] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)

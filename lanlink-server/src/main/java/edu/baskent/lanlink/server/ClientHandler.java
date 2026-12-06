@@ -1,0 +1,106 @@
+package edu.baskent.lanlink.server;
+
+import edu.baskent.lanlink.common.Command;
+import edu.baskent.lanlink.common.ErrorCode;
+import edu.baskent.lanlink.common.Message;
+import edu.baskent.lanlink.common.Parser;
+import edu.baskent.lanlink.common.ProtocolException;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Bir TCP bağlantısının yaşam döngüsü: satırı okur, parse eder, komuta göre işler.
+ * Hata olursa ERR döner ve bağlantıyı açık tutar.
+ */
+public class ClientHandler implements Runnable {
+    private final Socket socket;
+    private final ClientRegistry registry;
+    private BufferedWriter out;
+    private String nick;                          // JOIN'den sonra dolu
+
+    public ClientHandler(Socket s, ClientRegistry r) {
+        this.socket = s;
+        this.registry = r;
+    }
+
+    @Override public void run() {
+        try (socket;
+             BufferedReader in = new BufferedReader(
+                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+            out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
+            String line;
+            while ((line = in.readLine()) != null) {
+                try {
+                    if (!handle(Parser.parseLine(line))) break;     // BYE → false
+                } catch (ProtocolException e) {
+                    send(Message.of(Command.ERR, e.error.code, e.error.name()));
+                }
+            }
+        } catch (IOException ignored) {
+            // bağlantı koptu
+        } finally {
+            if (nick != null) {
+                registry.remove(nick);
+                registry.broadcastUsers();
+            }
+        }
+    }
+
+    private boolean handle(Message m) throws ProtocolException {
+        if (nick == null && m.command() != Command.JOIN && m.command() != Command.PING)
+            throw new ProtocolException(ErrorCode.NOT_JOINED);
+        switch (m.command()) {
+            case JOIN -> {
+                String n = m.fields(1)[0];
+                if (!Parser.validNick(n)) throw new ProtocolException(ErrorCode.BAD_REQUEST);
+                if (nick != null || !registry.register(n, this)) throw new ProtocolException(ErrorCode.NICK_TAKEN);
+                nick = n;
+                send(Message.of(Command.OK, "JOIN"));
+                registry.broadcastUsers();
+            }
+            case MSG -> {
+                String[] f = m.fields(2);                       // hedef, metin
+                if (f[0].equals("ALL")) registry.broadcast(Message.of(Command.MSG, nick, "ALL", f[1]));
+                else target(f[0]).send(Message.of(Command.MSG, nick, "PM", f[1]));
+            }
+            case LIST -> send(registry.usersMessage());           // sadece isteyene
+            case PING -> send(new Message(Command.PONG, m.rest()));
+            case FILE_OFFER -> {                                 // alıcı, ad, boyut, port
+                String[] f = m.fields(4);
+                String ip = socket.getInetAddress().getHostAddress();
+                target(f[0]).send(Message.of(Command.FILE_OFFER, nick, f[1], f[2], ip, f[3]));
+                send(Message.of(Command.OK, "FILE_OFFER"));
+            }
+            case FILE_ACCEPT, FILE_REJECT -> {                   // gönderen, ad
+                String[] f = m.fields(2);
+                target(f[0]).send(Message.of(m.command(), nick, f[1]));
+                send(Message.of(Command.OK, m.command().name()));
+            }
+            case BYE -> { return false; }
+            default -> throw new ProtocolException(ErrorCode.BAD_REQUEST);
+        }
+        return true;
+    }
+
+    private ClientHandler target(String n) throws ProtocolException {
+        ClientHandler h = registry.get(n);
+        if (h == null) throw new ProtocolException(ErrorCode.USER_NOT_FOUND);
+        return h;
+    }
+
+    /** Aynı sokete iki thread aynı anda yazmasın diye synchronized. */
+    public synchronized void send(Message m) {
+        try {
+            out.write(m.toLine());
+            out.flush();
+        } catch (IOException e) {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
+    }
+}
