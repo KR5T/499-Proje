@@ -1,0 +1,6 @@
+label,rep,found,attempts,ms
+T1_LAN,1,true,1,11
+T1_LAN,2,true,1,235
+T1_LAN,3,true,1,178
+T1_LAN,4,true,1,61
+T1_LAN,5,true,1,9

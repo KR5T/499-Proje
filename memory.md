@@ -88,13 +88,20 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - **Canlı demo adımları:** 1–3 ✅, 4 (50 MB) ⚠️ denenmedi, 5 (Wireshark kaydı) ❌.
 - **Engel:** T2–T8 netem (Linux) istiyor; Ubuntu kurulmayacak, hocaya "clumsy olur mu" sorusu açık. Olmazsa raporda kısıt olarak yazılacak (ekip kararı).
 
+## Ölçümler (2026-12-07, Mac'ten, branch `feature/olcumler-ve-protokol`)
+- **T1 gerçek LAN** (Windows sunucu ↔ Mac, Wi-Fi): 5×60 s, 305 ping, RTT ort. 64,8 ms (medyan 51, en iyi 5, p95 161, maks 340). Öneri < 10 ms bekliyordu; Wi-Fi kalabalık/güç tasarrufu olabilir, raporda dürüstçe yazılacak. Keşif 9–235 ms, hepsi ilk denemede.
+- **T9** (tek Mac, loopback): 6 client × 10 msg/s × 60 s, 5 tekrar: 3600 mesaj, 21600/21600 teslim, kayıp/tekrar/sıra dışı 0, gecikme ort. ~0,4 ms. **12 client**: 43200/43200.
+- **50 MB** (loopback): 3/3 SHA-256 eşleşti.
+- Araçlar: `Bench` (throughput/order/load/discovery/presence/session), `tools/macos-netem-tests.sh` (dummynet ile T2–T8, `sudo` ister, Terminal'den çalıştırılır; Claude'un `!` komutunda sudo şifre soramaz). Açıklama `results/README.md`.
+- dummynet'te jitter yok (yaklaşık: gecikme 0,2 s'de bir 80–120 ms), reorder (T6) ve duplicate (T8) yok → raporda kısıt.
+- `docs/PROTOCOL.md` yazıldı (AVATAR dahil).
+- IEEE formatında Word rapor: üreteç Mac'te scratchpad'de; .docx proje klasörünün DIŞINA (`~/Desktop/LanLink/`) yazılır, çünkü isim ve öğrenci no içerir.
+
 ## Sıradaki iş (sunum 2026-12-08)
-1. **T1** (Mac'teki üyenin testi): Mac→Windows `--ping T1` (60 s RTT) + 10 MB throughput, 5'er tekrar → `results/`.
+1. ~~T1 RTT~~ ✅. Kalan: gerçek LAN'da 10 MB throughput (Windows'ta biri kabul etmeli).
 2. **Wireshark kaydı** (KR5T'nin PC'si): handshake, LANLink mesajları (Follow TCP Stream), UDP broadcast → `captures/`. Demonun 5. adımı ve rapordaki Wireshark bölümü buna bağlı.
-3. **T9 yük testi** kodu (6 client × 10 msg/s, kayıp/çift 0), tek bilgisayarda çalışır.
-4. **50 MB demo provası** iki bilgisayar arasında.
-5. **`docs/PROTOCOL.md`** (öneri bölüm 7 + `AVATAR`).
-6. T2–T8 kararı (clumsy veya kısıt), sonra rapor Implementation/Testing/Results, slaytlar, prova.
+3. ~~T9~~ ✅ (loopback). 4. 50 MB loopback ✅; iki bilgisayar arasında prova kaldı. 5. ~~`docs/PROTOCOL.md`~~ ✅.
+6. **T2–T8:** `sudo bash tools/macos-netem-tests.sh` (Mac, ~30 dk) çalıştırılacak; sonra IEEE rapor (.docx), slaytlar, prova.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
@@ -126,13 +133,13 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 
 **Test ve ölçüm**
 - [x] Gerçek LAN denemesi (aynı Wi-Fi, Windows sunucu + Mac client): keşif, sohbet, özel mesaj, dosya, profil fotoğrafı çalıştı.
-- [ ] T1 tamamla: 60 s RTT + 10 MB throughput, 5'er tekrar → `results/` (Mac'teki üye)
-- [ ] JUnit + LoadTest (T9: 3600/3600, duplicate 0) (K6)
+- [x] T1 RTT gerçek LAN, 5×60 s → `results/rtt_T1_r*.csv` · [ ] T1 gerçek LAN throughput (10 MB, 5 tekrar)
+- [x] T9 yük testi (`Bench load`): 3600 mesaj, 21600/21600, kayıp/tekrar 0; 12 client da geçti
 - [ ] Wireshark kaydı → `captures/` (.pcapng): handshake, FIN, LANLink mesajları, UDP broadcast
-- [ ] 50 MB dosyayla demo provası (iki bilgisayar)
-- [ ] T2–T8: netem yok → clumsy mi, raporda kısıt mı? Karar ekipte. Sonra 5'er tekrar → `results/`
+- [ ] 50 MB dosyayla demo provası (iki bilgisayar; loopback'te 3/3 geçti)
+- [ ] T2–T5, T7: macOS dummynet ile (`tools/macos-netem-tests.sh`); T6/T8 desteklenmiyor → raporda kısıt
 
 **Teslim**
-- [ ] `docs/PROTOCOL.md` (öneri bölüm 7 + `AVATAR`)
-- [ ] İngilizce rapor: Implementation, Testing, Results bölümleri (Introduction, Architecture, Protocol Design dolu)
+- [x] `docs/PROTOCOL.md` (öneri bölüm 7 + `AVATAR`)
+- [ ] İngilizce rapor IEEE formatında .docx (T2–T8 sonuçlarından sonra)
 - [ ] 10–12 slaytlık sunum, 2 dakikalık demo videosu, prova (2026-12-07 akşamı); sunum 2026-12-08
