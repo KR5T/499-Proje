@@ -32,6 +32,7 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 ## Yapılanlar
 - [x] **Geliştirme ortamı kuruldu (KR5T'nin Windows PC'si):** Temurin JDK 17, Maven 3.9.16, IntelliJ IDEA 2025.3, Wireshark 4.6.10 + Npcap, Telnet Client. Zaten kurulu olanlar: Git, Python 3.12 (`py` komutuyla), VS Code (Java eklentileri).
 - [x] **Mac kurulum talimatı yazıldı:** `MAC_KURULUM_Claude_Code_icin.md` (Mac'teki Claude Code'a verilecek).
+- [x] **Mac client kılavuzu (2026-12-07):** `MAC_CLIENT_KILAVUZU.md`. Mac'li ekip arkadaşı klonlar, derler, KR5T'nin Windows PC'sindeki sunucuya bağlanır (sunucu KR5T'nin PC'si). İçinde macOS Yerel Ağ izni, Windows Public profil/firewall ve "ping yerine `nc -vz`" notları var.
 - [x] **Ubuntu kararı:** KR5T'nin PC'sine kurulmayacak. Sadece netem testleri (T2–T8) için gerekiyor.
 - [x] **GitHub reposu açıldı** ve bağlandı. Bir ekip arkadaşı collaborator olarak eklendi.
 - [x] **Proje iskeleti (Rehber Adım 2):** parent `pom.xml` + 3 modül, `Constants` sınıfı, Maven Wrapper (`mvnw`), shade eklentisi (JAR üretimi), `.gitignore`, `.gitattributes`, `README.md`. `.\mvnw.cmd package` → **BUILD SUCCESS**.
@@ -51,12 +52,12 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
   **Dikkat:** artık heartbeat yollamayan bağlantı 15 s'de düşer, telnet ile elle deneme 15 s'den uzun sürmez.
 
 - [x] **Adım 7, dosya transferi:** `FileSender` (port 0, ad boşluk→`_`, `results/throughput.csv`), `FileReceiver` (`readLineRaw`, `../` engeli, hash tutmazsa siler), `LanLinkClient.offerFile/answerFile`. CLI: `/send <nick> <dosya>`, `/accept <nick>`, `/reject <nick>`, iner: `downloads/` (gitignore'da). `FileTransferTest` 8 test (1 KB, 10 MB, boş dosya, bozuk hash, path traversal, ret, sunucu üzerinden uçtan uca).
-- [x] **Adım 8, JavaFX GUI:** `client/gui/LanLinkApp` (Bağlan ekranı: keşif listesi, Yenile, manuel IP, takma ad; Sohbet ekranı: kullanıcı listesi, seçiliyse PM, "Herkese yaz", Dosya gönder, Ping, ilerleme çubuğu, kabul/ret penceresi, 409 uyarısı, kopunca yeniden bağlanma). `Launcher`: argümansız GUI, `--cli` ile CLI. Bağlan ekranı ekran görüntüsüyle doğrulandı; sohbet ekranını kullanıcı deneyecek.
+- [x] **Adım 8, JavaFX GUI:** `client/gui/LanLinkApp` (Bağlan ekranı: keşif listesi, Yenile, manuel IP, takma ad; Sohbet ekranı: kullanıcı listesi, seçiliyse PM, "Herkese yaz", Dosya gönder, Ping, ilerleme çubuğu, kabul/ret penceresi, 409 uyarısı, kopunca yeniden bağlanma). `Launcher`: argümansız GUI, `--cli` ile CLI. Kullanıcı 2026-12-06'da iki pencereyle elle denedi: keşif, 409, grup/özel mesaj, Türkçe, dosya kabul/ret, ping, pencere kapatma hepsi çalıştı.
 - 63 test; `DiscoveryPresenceTest`'teki yarış (iki kullanıcı aynı anda JOIN) düzeltildi, 3 kez üst üste yeşil.
 - **Claude için:** kullanıcının ekranında SendKeys/fare simülasyonu YAPMA (tuşlar Claude Code terminaline gitti, "ali" mesajı olarak gönderildi). GUI'yi kontrol için yalnızca ekran görüntüsü.
 
 ## Sıradaki iş
-- Kullanıcı GUI'yi denesin (iki pencere + sunucu). Sonra Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
+- Adım 3–8 `2157e8a` ile GitHub'da. Sırada Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
 - Rapor: Introduction, System Architecture (diyagramlı), Protocol Design dolu. Sırada Implementation; Testing/Results ölçümlerden sonra.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
@@ -68,6 +69,7 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 ## Yapılacaklar
 
 **Ekip / organizasyon**
+- [ ] **Herkes kendi branch'inde çalışsın** (`feature/<iş>`), `main`'e PR ile birleştirilsin. Şimdiye kadarki commit'ler doğrudan `main`'e atıldı; bundan sonrası branch'le (Claude da).
 - [ ] Kalan ekip üyelerini collaborator ekle.
 - [ ] K1–K6 görev dağılımında isimleri belirle. K1 (protokol) kimde? Henüz bilinmiyor.
 - [ ] Hocaya sor: netem yerine **clumsy** olur mu? Olmazsa VM'i ekipten başka biri kursun.

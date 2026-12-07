@@ -30,5 +30,7 @@ java -jar lanlink-client/target/lanlink-client.jar
 
 ## Ekip için notlar
 
+- Çalıştırma, bağlanma, iki bilgisayarla deneme ve test listesi: [`NASIL_CALISTIRILIR.md`](NASIL_CALISTIRILIR.md)
+- Mac'ten client olarak bağlanma (kurulum, derleme, izinler): [`MAC_CLIENT_KILAVUZU.md`](MAC_CLIENT_KILAVUZU.md)
 - Proje durumu ve yapılacaklar: [`memory.md`](memory.md)
 - Çalışma düzeni: her iş için bir branch (`feature/...`) açılır ve pull request ile `main`'e birleştirilir.
