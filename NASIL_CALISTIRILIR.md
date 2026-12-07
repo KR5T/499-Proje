@@ -60,6 +60,7 @@ Sohbet ekranında:
 - **Koyu tema / Açık tema** düğmesi arka planı değiştirir (koyu temada yazılar beyaz). Seçim hatırlanır.
 - **Dosya gönder**: listeden kişiyi seçin (veya özel sohbet penceresindeki **Dosya gönder**). Karşı taraf kabul ederse dosya doğrudan ona gider ve SHA-256 ile doğrulanır.
 - Alınan dosyalar client'ın çalıştığı klasördeki **`downloads/`** klasörüne iner.
+- Gönderilen/alınan **resimler** (JPG, PNG, GIF, BMP) sohbette küçük önizleme olarak görünür (ana sohbette ve o kişinin özel penceresi açıksa orada). Tıklayınca büyük açılır.
 - **Ping**: sunucuya gidiş-dönüş süresini (RTT) en alt satırda gösterir.
 
 ### Komut satırı (CLI)
@@ -96,6 +97,7 @@ Bir sunucu ve iki GUI client açın (üç ayrı terminal). İki pencere üst üs
 | 8 | ali: `ayse` seçiliyken **Dosya gönder** → birkaç MB'lık bir dosya | Ayşede kabul/ret penceresi açılır |
 | 9 | ayşe: **Evet** | İlerleme çubuğu dolar, iki tarafta "SHA-256 eşleşti" yazar |
 | 10 | `downloads/` klasörüne bakın | Gönderilen dosya orada |
+| 10b | Bir resim (JPG/PNG) gönderin, kabul edilsin | İki tarafta da sohbette önizleme çıkar; tıklayınca büyük açılır |
 | 11 | Bir dosya daha gönderin, ayşe **Hayır** desin | Alide "dosyayı reddetti" yazar |
 | 12 | **Ping** | En altta `RTT #1: 0 ms` gibi bir satır |
 | 13 | Ayşenin penceresini kapatın | Alinin listesinde yalnızca `ali` kalır |

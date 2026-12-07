@@ -162,6 +162,7 @@ Sohbet ekranı:
 - **Koyu tema / Açık tema** düğmesi arka planı değiştirir.
 - **Dosya gönder** → önce listeden kişiyi seçin. Karşı taraf kabul edince dosya doğrudan ona gider ve SHA-256 ile doğrulanır.
 - Gelen dosyalar proje klasöründeki **`downloads/`** klasörüne iner (`open downloads` ile açabilirsiniz).
+- Gönderilen/alınan resimler sohbette önizleme olarak görünür; tıklayınca büyük açılır.
 - **Ping** → sunucuya gidiş-dönüş süresi (RTT) en alt satırda.
 
 Kapatmak için pencereyi kapatın.

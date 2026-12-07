@@ -25,7 +25,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
@@ -69,6 +68,7 @@ public class LanLinkApp extends Application implements ClientListener {
         return t;
     });
     private final Map<String, FileSender> sending = new ConcurrentHashMap<>();   // "alıcı/ad" → bekleyen gönderim
+    private final Map<String, Path> sendingPaths = new ConcurrentHashMap<>();   // aynı anahtar → kaynak dosya (resimse sohbette gösterilir)
     private final AtomicLong pingSeq = new AtomicLong();
     private final Preferences prefs = Preferences.userNodeForPackage(LanLinkApp.class);  // tema ve fotoğraf hatırlanır
 
@@ -96,7 +96,7 @@ public class LanLinkApp extends Application implements ClientListener {
     // Sohbet ekranı
     private final ObservableList<String> users = FXCollections.observableArrayList();
     private final ListView<String> userList = new ListView<>(users);
-    private final TextArea chat = new TextArea();
+    private final ChatView chat = new ChatView();                 // metin + resim önizlemeleri
     private final TextField input = new TextField();
     private final ProgressBar progress = new ProgressBar(0);
     private final Label transferStatus = new Label();
@@ -334,14 +334,14 @@ public class LanLinkApp extends Application implements ClientListener {
         photo.setOnAction(e -> chooseAvatar());
         Button theme = themeButton();
         theme.setMaxWidth(Double.MAX_VALUE);
-        Label online = new Label("Çevrimiçi (özel sohbet için çift tıklayın)");
-        online.setWrapText(true);
-        VBox left = new VBox(8, online, userList, privateChat, photo, theme);
+        Label online = new Label("Çevrimiçi");
+        Label hint = new Label("Özel sohbet için kişiye çift tıklayın");
+        hint.getStyleClass().add("muted");
+        VBox left = new VBox(8, new VBox(2, online, hint), userList, privateChat, photo, theme);
         VBox.setVgrow(userList, Priority.ALWAYS);
         left.setPadding(new Insets(0, 10, 0, 0));
-
-        chat.setEditable(false);
-        chat.setWrapText(true);
+        left.setMinWidth(210);                               // tam sayı genişlik: sohbet yazıları bulanık çizilmesin
+        left.setMaxWidth(210);
 
         input.setPromptText("Herkese mesaj yazın, Enter ile gönderin");
         input.setOnAction(e -> sendChat());
@@ -434,6 +434,13 @@ public class LanLinkApp extends Application implements ClientListener {
         if (w != null) w.append(line);
     }
 
+    /** Resim dosyası: ana sohbette ve (açıksa) o kişinin özel penceresinde önizlemeyle gösterilir. */
+    private void logImage(String peer, String caption, Path file) {
+        chat.appendImage(caption, file);
+        PrivateChatWindow w = pms.get(peer);
+        if (w != null) w.appendImage(caption, file);
+    }
+
     /** FileChooser → FileSender açar → FILE_OFFER; cevap onFileAnswer'da gelir. */
     private void chooseAndOffer(String to, Stage owner) {
         if (to == null) {
@@ -446,6 +453,7 @@ public class LanLinkApp extends Application implements ClientListener {
             try {
                 FileSender sender = new FileSender(f.toPath());
                 sending.put(to + "/" + sender.name(), sender);
+                sendingPaths.put(to + "/" + sender.name(), f.toPath());
                 client.offerFile(to, sender);
                 Platform.runLater(() -> log(to, "» " + to + " kişisine dosya teklifi: " + sender.name()
                         + " (" + human(sender.size()) + "). Cevap bekleniyor..."));
@@ -534,8 +542,12 @@ public class LanLinkApp extends Application implements ClientListener {
                     startProgress("Alınıyor: " + name);
                     boolean ok = FileReceiver.receive(ip, port, DOWNLOADS,
                             done -> Platform.runLater(() -> progress.setProgress(size == 0 ? 1 : (double) done / size)));
-                    finishProgress(from, ok ? "« " + name + " alındı, SHA-256 eşleşti: " + DOWNLOADS.resolve(name).toAbsolutePath()
-                                            : "« " + name + " SHA-256 TUTMADI, dosya silindi.");
+                    Path saved = DOWNLOADS.resolve(name);
+                    if (ok && ChatView.isImage(name))
+                        finishImage(from, "« " + from + " bir resim gönderdi: " + name + " (SHA-256 eşleşti)", saved);
+                    else
+                        finishProgress(from, ok ? "« " + name + " alındı, SHA-256 eşleşti: " + saved.toAbsolutePath()
+                                                : "« " + name + " SHA-256 TUTMADI, dosya silindi.");
                 } catch (Exception e) {
                     finishProgress(from, "« " + name + " alınamadı: " + e.getMessage());
                 }
@@ -545,6 +557,7 @@ public class LanLinkApp extends Application implements ClientListener {
 
     @Override public void onFileAnswer(String from, String name, boolean accepted) {
         FileSender sender = sending.remove(from + "/" + name);
+        Path source = sendingPaths.remove(from + "/" + name);
         if (sender == null) return;
         if (!accepted) {
             sender.close();
@@ -558,7 +571,10 @@ public class LanLinkApp extends Application implements ClientListener {
                 long size = sender.size();
                 boolean ok = sender.sendAfterAccept(
                         done -> Platform.runLater(() -> progress.setProgress(size == 0 ? 1 : (double) done / size)));
-                finishProgress(from, ok ? "» " + name + " gönderildi, SHA-256 eşleşti." : "» " + name + " gönderildi ama SHA-256 TUTMADI.");
+                if (ok && source != null && ChatView.isImage(name))
+                    finishImage(from, "» " + from + " kişisine resim gönderildi: " + name + " (SHA-256 eşleşti)", source);
+                else
+                    finishProgress(from, ok ? "» " + name + " gönderildi, SHA-256 eşleşti." : "» " + name + " gönderildi ama SHA-256 TUTMADI.");
             } catch (Exception e) {
                 finishProgress(from, "» " + name + " gönderilemedi: " + e.getMessage());
             }
@@ -608,6 +624,14 @@ public class LanLinkApp extends Application implements ClientListener {
     private void finishProgress(String peer, String chatLine) {
         Platform.runLater(() -> {
             log(peer, chatLine);
+            transferStatus.setText("");
+            progress.setVisible(false);
+        });
+    }
+
+    private void finishImage(String peer, String caption, Path file) {
+        Platform.runLater(() -> {
+            logImage(peer, caption, file);
             transferStatus.setText("");
             progress.setVisible(false);
         });

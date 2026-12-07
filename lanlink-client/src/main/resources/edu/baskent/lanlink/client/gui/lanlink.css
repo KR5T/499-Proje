@@ -45,3 +45,11 @@
 .dark .text-input { -fx-prompt-text-fill: #9a9da3; }
 .dark .text-area .text { -fx-fill: white; }
 .dark .button:default { -fx-base: #2f6fd0; }
+
+/* Sohbet akışı (ChatView): her iki temada kutunun içi giriş alanlarıyla aynı renkte */
+.chat-view,
+.chat-view > .viewport,
+.chat-lines { -fx-background-color: -fx-control-inner-background; }
+.chat-view { -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: -fx-box-border; }
+.chat-line { -fx-text-fill: -fx-text-inner-color; }
+.dark .chat-line { -fx-text-fill: white; }
