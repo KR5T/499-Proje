@@ -2,7 +2,7 @@
 
 > Bu repoda çalışan her Claude ve ekip üyesi için ortak not defteri.
 > **Yeni bir konuşmaya başlarken önce bunu oku.** İş bitince "Durum" ve "Yapılacaklar" bölümlerini güncelle.
-> Son güncelleme: 2026-12-07
+> Son güncelleme: 2026-12-07 (akşam)
 
 ## Çalışma kuralları (Claude için)
 - **Sormadan commit atma, push etme.** Soru sorulduysa sadece cevapla. Dosya değişikliği, commit ve push için ayrı ayrı onay al.
@@ -88,26 +88,28 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - **Canlı demo adımları:** 1–3 ✅, 4 (50 MB) ⚠️ denenmedi, 5 (Wireshark kaydı) ❌.
 - **Engel:** T2–T8 netem (Linux) istiyor; Ubuntu kurulmayacak, hocaya "clumsy olur mu" sorusu açık. Olmazsa raporda kısıt olarak yazılacak (ekip kararı).
 
-## Ölçümler (2026-12-07, Mac'ten, branch `feature/olcumler-ve-protokol`)
+## Ölçümler (2026-12-07, Mac'ten; PR #3 ile `main`'de, commit `9abc1a5`)
 - **T1 gerçek LAN** (Windows sunucu ↔ Mac, Wi-Fi): 5×60 s, 305 ping, RTT ort. 64,8 ms (medyan 51, en iyi 5, p95 161, maks 340). Öneri < 10 ms bekliyordu; Wi-Fi kalabalık/güç tasarrufu olabilir, raporda dürüstçe yazılacak. Keşif 9–235 ms, hepsi ilk denemede.
 - **T9** (tek Mac, loopback): 6 client × 10 msg/s × 60 s, 5 tekrar: 3600 mesaj, 21600/21600 teslim, kayıp/tekrar/sıra dışı 0, gecikme ort. ~0,4 ms. **12 client**: 43200/43200.
 - **50 MB** (loopback): 3/3 SHA-256 eşleşti.
 - Araçlar: `Bench` (throughput/order/load/discovery/presence/session), `tools/macos-netem-tests.sh` (dummynet ile T2–T8, `sudo` ister, Terminal'den çalıştırılır; Claude'un `!` komutunda sudo şifre soramaz). Açıklama `results/README.md`.
 - dummynet'te jitter yok (yaklaşık: gecikme 0,2 s'de bir 80–120 ms), reorder (T6) ve duplicate (T8) yok → raporda kısıt.
 - `docs/PROTOCOL.md` yazıldı (AVATAR dahil).
-- IEEE formatında Word rapor: üreteç Mac'te scratchpad'de; .docx proje klasörünün DIŞINA (`~/Desktop/LanLink/`) yazılır, çünkü isim ve öğrenci no içerir.
 
 - **T2–T7 bitti (2026-12-07, dummynet, loopback):** T2 RTT 101,3±0,7 ms; T3 101,3±11,8 ms, 5×1000 mesaj sıralı; T4 %1/5/10 kayıpta 1136/478/144 Mbit/s, SHA 15/15; T5 keşif 19/20, yanlış çevrimdışı 0; **T7 yalnızca 1/5** (110 s): dosya hattı doldurunca heartbeat'ler 15 s'den fazla bekledi, sunucu client'ları düşürdü → raporda bulgu + çözüm önerisi (TCP satırını da canlılık say). T6/T8 dummynet'te yok.
 - **Wireshark** (Mac'te kurulu, `access_bpf` grubu → tshark/dumpcap şifresiz kayıt alır): gerçek LAN kaydı + 3 ekran görüntüsü rapora girdi. Gerçek LAN kaydı repoya konmadı (MAC adresleri + profil fotoğrafı); `~/Desktop/LanLink/ozel_kayitlar/`'da. Claude ekran görüntüsü alamıyor (Terminal'de Ekran Kaydı izni yok); pencereyi Claude açar, kullanıcı Cmd+Shift+4+Boşluk ile alır.
 - **IEEE rapor:** üreteç repoda `docs/report/` (`python3 -I docs/report/report.py . ~/Desktop/LanLink/LANLink_IEEE_Report.docx`; sayılar `results/`'tan, görseller `docs/images/`'tan). Ekip isimleri ve öğrenci no `docs/report/team.local.json`'da (git-ignore; yoksa "Member 1..6" yazar). Word dosyası repo DIŞINA yazılır. Division of Work (test sahipliği): Dosya aktarımı modülü T7+T8, GUI modülü T1+grafikler (kolaylar); sunucu çekirdeği T9+T4, protokol Wireshark+T6, TCP client T2+T3, keşif T5+emülasyon.
-- Wireshark görüntüleri `docs/images/`'ta **karartılmış** (MAC adresleri, profil fotoğrafının base64'ü). Orijinaller ve gerçek LAN kaydı yalnızca `~/Desktop/LanLink/` altında. `Profil Fotoğrafı/` klasörü (demo fotoğrafları) git-ignore'da.
+- Wireshark görüntüleri `docs/images/`'ta **karartılmış** (MAC adresleri, profil fotoğrafının base64'ü). Orijinaller ve gerçek LAN kaydı yalnızca `~/Desktop/LanLink/` altında. `Profil Fotoğrafı/` klasörü (demo fotoğrafları: telifli/kişisel) git-ignore'da; repoya konup konmayacağı kullanıcının kararı (Claude koymamayı önerdi).
+- Raporda üniversite: **Başkent University**, Department of Computer Engineering, Ankara.
+- Ölçüm betiğinin yerel `bench` sunucusu bitişte açık kalıyordu (sudo'nun java alt süreci); `f3183a9` ile düzeltildi. Mac'te keşif listesinde `bench` görünürse: `pkill -f "lanlink-server.jar bench"`.
+- **Gizlilik:** PR #3'ün eski bir commit'inde `memory.md`'de ekibin ilk adları geçiyordu (soyadı/no yok); `main`'de yok ama PR sayfasında görünür.
 
 ## Sıradaki iş (sunum 2026-12-08)
 1. ~~T1 RTT~~ ✅. Kalan: gerçek LAN'da 10 MB throughput (Windows'ta biri kabul etmeli).
-2. **Wireshark kaydı** (KR5T'nin PC'si): handshake, LANLink mesajları (Follow TCP Stream), UDP broadcast → `captures/`. Demonun 5. adımı ve rapordaki Wireshark bölümü buna bağlı.
+2. ~~Wireshark kaydı~~ ✅ (Mac'ten gerçek LAN + 3 görüntü). Demoda Wireshark'ı canlı göstermek için aynı filtreler kullanılabilir.
 3. ~~T9~~ ✅ (loopback). 4. 50 MB loopback ✅; iki bilgisayar arasında prova kaldı. 5. ~~`docs/PROTOCOL.md`~~ ✅.
-6. ~~T2–T8~~ ✅ (T7 kısmi), ~~IEEE rapor~~ ✅ (Word'de kontrol + üniversite adı kaldı). Sırada: **pptx sunum**, demo videosu, prova.
-- PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
+6. ~~T2–T8~~ ✅ (T7 kısmi), ~~IEEE rapor~~ ✅ (üniversite adı eklendi; Word'de düzen kontrolü kullanıcıda). Sırada: **pptx sunum**, demo videosu, prova.
+- PDF metni çıkarmak için (Windows): `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile). Mac'te: PDFKit ile `swift pdftext.swift <pdf>`.
 
 ## Git notları
 - Bu repoda commit e-postası gizlilik için GitHub noreply adresi (`.git/config`'te yerel ayar). **Değiştirme.**
@@ -121,7 +123,7 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - [ ] **Herkes kendi branch'inde çalışsın** (`feature/<iş>`), `main`'e PR ile birleştirilsin. Şimdiye kadarki commit'ler doğrudan `main`'e atıldı; bundan sonrası branch'le (Claude da).
 - [ ] Kalan ekip üyelerini collaborator ekle.
 - [ ] K1–K6 görev dağılımında isimleri belirle. K1 (protokol) kimde? Henüz bilinmiyor.
-- [ ] Hocaya sor: netem yerine **clumsy** olur mu? Olmazsa VM'i ekipten başka biri kursun.
+- [x] ~~Hocaya clumsy sorusu~~: gerek kalmadı, macOS dummynet kullanıldı (raporda açıklandı).
 - [ ] Hocadan Word rapor şablonunu iste.
 - [ ] Mac'liler `MAC_KURULUM_Claude_Code_icin.md` ile kurulum yapsın.
 
@@ -140,13 +142,12 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - [x] Gerçek LAN denemesi (aynı Wi-Fi, Windows sunucu + Mac client): keşif, sohbet, özel mesaj, dosya, profil fotoğrafı çalıştı.
 - [x] T1 RTT gerçek LAN, 5×60 s → `results/rtt_T1_r*.csv` · [ ] T1 gerçek LAN throughput (10 MB, 5 tekrar)
 - [x] T9 yük testi (`Bench load`): 3600 mesaj, 21600/21600, kayıp/tekrar 0; 12 client da geçti
-- [ ] Wireshark kaydı → `captures/` (.pcapng): handshake, FIN, LANLink mesajları, UDP broadcast
 - [ ] 50 MB dosyayla demo provası (iki bilgisayar; loopback'te 3/3 geçti)
 - [x] T2–T5, T7 (dummynet; T7 1/5, heartbeat bulgusu); T6/T8 desteklenmiyor → raporda kısıt
 - [x] Wireshark kayıtları + 3 ekran görüntüsü
 
 **Teslim**
 - [x] `docs/PROTOCOL.md` (öneri bölüm 7 + `AVATAR`)
-- [x] İngilizce rapor IEEE formatında .docx (Word'de kontrol edilecek)
-- [ ] pptx sunum
-- [ ] 10–12 slaytlık sunum, 2 dakikalık demo videosu, prova (2026-12-07 akşamı); sunum 2026-12-08
+- [x] İngilizce rapor IEEE formatında .docx (`~/Desktop/LanLink/LANLink_IEEE_Report.docx`; Word'de düzen kontrolü)
+- [ ] 10–12 slaytlık pptx sunum
+- [ ] 2 dakikalık demo videosu, prova (2026-12-07 akşamı); sunum 2026-12-08
