@@ -31,6 +31,7 @@ class LanLinkClientTest {
         public void onFileAnswer(String from, String name, boolean ok) { events.add((ok ? "ACCEPT " : "REJECT ") + from + " " + name); }
         public void onRtt(long seq, long rttMs) { events.add("RTT " + seq + " " + (rttMs >= 0)); }
         public void onDisconnected() { events.add("DISCONNECTED"); }
+        @Override public void onAvatar(String nick, byte[] image) { events.add("AVATAR " + nick + " " + new String(image, java.nio.charset.StandardCharsets.UTF_8)); }
 
         String next() throws InterruptedException {
             String e = events.poll(3, TimeUnit.SECONDS);
@@ -117,6 +118,22 @@ class LanLinkClientTest {
 
         b.send(Message.of(Command.FILE_REJECT, "ali", "report.pdf"));
         assertEquals("REJECT ayse report.pdf", ali.nextStartingWith("REJECT"));
+        a.close();
+        b.close();
+    }
+
+    @Test void avatarIsSentAfterJoinAndReachesNewcomers() throws Exception {
+        Recorder ali = new Recorder(), ayse = new Recorder();
+        LanLinkClient a = new LanLinkClient(ali);
+        a.setAvatar(java.util.Base64.getEncoder().encodeToString("foto".getBytes()));   // bağlanmadan önce ayarlanır
+        a.connect("127.0.0.1", listening.getLocalPort(), "ali");
+        assertEquals("AVATAR ali foto", ali.nextStartingWith("AVATAR"));             // OK JOIN'den sonra kendiliğinden gider
+
+        LanLinkClient b = connect(ayse, "ayse");
+        assertEquals("AVATAR ali foto", ayse.nextStartingWith("AVATAR"));            // sonradan gelen de alır
+
+        b.setAvatar(java.util.Base64.getEncoder().encodeToString("ayse".getBytes())); // bağlıyken değiştirme
+        assertEquals("AVATAR ayse ayse", ali.nextStartingWith("AVATAR"));
         a.close();
         b.close();
     }

@@ -134,4 +134,18 @@ class ServerCoreTest {
             assertEquals("FILE_ACCEPT ayse report.pdf", ali.hear());
         }
     }
+
+    @Test void avatarIsRelayedAndSentToNewcomers() throws IOException {
+        try (Peer ali = joined("ali")) {
+            ali.say("AVATAR QUJD");                               // "ABC" base64
+            assertEquals("OK AVATAR", ali.hear());
+            assertEquals("AVATAR ali QUJD", ali.hear());          // herkese, kendisi dahil
+            ali.say("AVATAR !!!");
+            assertEquals("ERR 400 BAD_REQUEST", ali.hear());      // base64 değil
+            try (Peer ayse = joined("ayse")) {
+                assertEquals("AVATAR ali QUJD", ayse.hear());     // sonradan gelen eski fotoğrafları alır
+                assertEquals("USERS ali,ayse", ali.hear());
+            }
+        }
+    }
 }

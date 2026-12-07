@@ -1,5 +1,6 @@
 package edu.baskent.lanlink.client.gui;
 
+import edu.baskent.lanlink.client.Avatars;
 import edu.baskent.lanlink.client.ClientListener;
 import edu.baskent.lanlink.client.Discovery;
 import edu.baskent.lanlink.client.FileReceiver;
@@ -14,6 +15,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -24,29 +27,41 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.ImagePattern;
+import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.prefs.Preferences;
 
 /**
  * JavaFX arayüzü: LanLinkClient'ın üstünde ince bir katman, kendi ağ kodu yok.
  * Kural: listener metotları okuma thread'inde çalışır, ekrana her dokunuş Platform.runLater içinde;
- * ağ işi (keşif, bağlanma, dosya) ise io havuzunda, yoksa pencere donar.
+ * ağ işi (keşif, bağlanma, dosya, fotoğraf küçültme) ise io havuzunda, yoksa pencere donar.
+ * Ana pencere herkese açık sohbettir; özel mesajlar kişi başına ayrı pencerede ({@link PrivateChatWindow}) akar.
  */
 public class LanLinkApp extends Application implements ClientListener {
     static final Path DOWNLOADS = Path.of("downloads");
+    private static final String CSS = LanLinkApp.class.getResource("lanlink.css").toExternalForm();
 
     private final ExecutorService io = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "lanlink-gui-io");
@@ -55,11 +70,18 @@ public class LanLinkApp extends Application implements ClientListener {
     });
     private final Map<String, FileSender> sending = new ConcurrentHashMap<>();   // "alıcı/ad" → bekleyen gönderim
     private final AtomicLong pingSeq = new AtomicLong();
+    private final Preferences prefs = Preferences.userNodeForPackage(LanLinkApp.class);  // tema ve fotoğraf hatırlanır
 
     private Stage stage;
     private LanLinkClient client;
     private String myNick;
     private volatile boolean joined;
+    private boolean dark;
+    private String myAvatar;                                          // base64 JPEG, yoksa null
+
+    // Yalnızca JavaFX thread'inden dokunulur
+    private final Map<String, Image> avatars = new HashMap<>();                   // nick → fotoğraf
+    private final Map<String, PrivateChatWindow> pms = new HashMap<>();           // nick → açık özel pencere
 
     // Bağlan ekranı
     private final ObservableList<ServerInfo> servers = FXCollections.observableArrayList();
@@ -69,21 +91,23 @@ public class LanLinkApp extends Application implements ClientListener {
     private final Button connectBtn = new Button("Bağlan");
     private final Button refreshBtn = new Button("Yenile");
     private final Label connectStatus = new Label();
+    private final StackPane connectAvatar = new StackPane();
 
     // Sohbet ekranı
     private final ObservableList<String> users = FXCollections.observableArrayList();
     private final ListView<String> userList = new ListView<>(users);
     private final TextArea chat = new TextArea();
     private final TextField input = new TextField();
-    private final Label target = new Label();
     private final ProgressBar progress = new ProgressBar(0);
     private final Label transferStatus = new Label();
     private final Label status = new Label();
 
     @Override public void start(Stage stage) {
         this.stage = stage;
+        dark = prefs.getBoolean("darkTheme", false);
+        myAvatar = prefs.get("avatar", null);
         stage.setTitle("LANLink");
-        stage.setScene(new Scene(connectScreen(), 460, 420));
+        stage.setScene(themed(new Scene(connectScreen(), 460, 540)));
         stage.setOnCloseRequest(e -> {               // BYE gitsin, kullanıcı listeden hemen düşsün
             if (client != null) client.close();
             io.shutdownNow();
@@ -91,6 +115,91 @@ public class LanLinkApp extends Application implements ClientListener {
         });
         stage.show();
         discover();
+    }
+
+    // ---------- Tema ----------
+
+    private Scene themed(Scene s) {
+        theme(s.getRoot());
+        return s;
+    }
+
+    /** Kök düğüme stil dosyasını ekler; koyu temada "dark" sınıfını koyar (bkz. lanlink.css). */
+    private void theme(Parent root) {
+        if (!root.getStylesheets().contains(CSS)) root.getStylesheets().add(CSS);
+        root.getStyleClass().remove("dark");
+        if (dark) root.getStyleClass().add("dark");
+    }
+
+    private Button themeButton() {
+        Button b = new Button(dark ? "Açık tema" : "Koyu tema");
+        b.setOnAction(e -> {
+            dark = !dark;
+            prefs.putBoolean("darkTheme", dark);
+            theme(stage.getScene().getRoot());
+            pms.values().forEach(w -> theme(w.stage.getScene().getRoot()));
+            b.setText(dark ? "Açık tema" : "Koyu tema");
+        });
+        return b;
+    }
+
+    // ---------- Profil fotoğrafı ----------
+
+    /** Fotoğraf varsa yuvarlak resim, yoksa renkli daire içinde baş harf. */
+    private static Node avatarNode(String nick, Image img, double radius) {
+        Circle c = new Circle(radius);
+        if (img != null) {
+            c.setFill(new ImagePattern(img));
+            return c;
+        }
+        String n = nick == null ? "" : nick.strip();
+        c.setFill(Color.hsb(Math.floorMod(n.hashCode(), 360), 0.55, 0.72));
+        Label l = new Label(n.isEmpty() ? "?" : n.substring(0, 1).toUpperCase());
+        l.getStyleClass().add("avatar-initial");
+        l.setStyle("-fx-font-size: " + Math.round(radius * 0.95) + "px;");
+        return new StackPane(c, l);
+    }
+
+    private Node avatarOf(String nick, double radius) { return avatarNode(nick, avatars.get(nick), radius); }
+
+    private static Image decode(String base64) {
+        return new Image(new ByteArrayInputStream(Base64.getDecoder().decode(base64)));
+    }
+
+    private void refreshConnectAvatar() {
+        connectAvatar.getChildren().setAll(
+                avatarNode(nickField.getText(), myAvatar == null ? null : decode(myAvatar), 26));
+    }
+
+    private void chooseAvatar() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Profil fotoğrafı seç");
+        fc.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Resimler", "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp"));
+        File f = fc.showOpenDialog(stage);
+        if (f == null) return;
+        io.execute(() -> {
+            try {
+                String b64 = Avatars.encode(f.toPath());          // 64x64 JPEG, protokol satırına sığar
+                Platform.runLater(() -> setMyAvatar(b64));
+                LanLinkClient c = client;
+                if (c != null && joined) c.setAvatar(b64);         // sunucu herkese iletir
+            } catch (Exception e) {
+                Platform.runLater(() -> info("Fotoğraf yüklenemedi: " + e.getMessage()));
+            }
+        });
+    }
+
+    private void setMyAvatar(String b64) {
+        myAvatar = b64;
+        if (b64 == null) prefs.remove("avatar");
+        else prefs.put("avatar", b64);
+        if (joined && myNick != null) {
+            if (b64 == null) avatars.remove(myNick);
+            else avatars.put(myNick, decode(b64));
+            userList.refresh();
+        }
+        refreshConnectAvatar();
     }
 
     // ---------- Bağlan ekranı ----------
@@ -113,6 +222,7 @@ public class LanLinkApp extends Application implements ClientListener {
             if (!v.isBlank()) serverList.getSelectionModel().clearSelection();
         });
         nickField.setPromptText("3–16 harf, rakam veya _");
+        nickField.textProperty().addListener((o, old, v) -> { if (myAvatar == null) refreshConnectAvatar(); });
         refreshBtn.setOnAction(e -> discover());
         connectBtn.setDefaultButton(true);
         connectBtn.setOnAction(e -> connect());
@@ -120,12 +230,23 @@ public class LanLinkApp extends Application implements ClientListener {
         connectStatus.setWrapText(true);
 
         Label title = new Label("LANLink");
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        title.getStyleClass().add("title");
+        HBox titleRow = new HBox(8, title, spacer(), themeButton());
+        titleRow.setAlignment(Pos.CENTER_LEFT);
         HBox serversHeader = new HBox(8, new Label("Bulunan sunucular"), spacer(), refreshBtn);
         serversHeader.setAlignment(Pos.CENTER_LEFT);
 
-        VBox box = new VBox(10, title, serversHeader, serverList,
-                new Label("Manuel IP"), manualIp, new Label("Takma ad"), nickField, connectBtn, connectStatus);
+        refreshConnectAvatar();
+        Button choosePhoto = new Button("Fotoğraf seç");
+        choosePhoto.setOnAction(e -> chooseAvatar());
+        Button removePhoto = new Button("Kaldır");
+        removePhoto.setOnAction(e -> setMyAvatar(null));
+        Label photoHint = new Label("Profil fotoğrafı (isteğe bağlı)");
+        HBox photoRow = new HBox(12, connectAvatar, new VBox(6, photoHint, new HBox(8, choosePhoto, removePhoto)));
+        photoRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox box = new VBox(10, titleRow, serversHeader, serverList,
+                new Label("Manuel IP"), manualIp, new Label("Takma ad"), nickField, photoRow, connectBtn, connectStatus);
         box.setPadding(new Insets(16));
         return box;
     }
@@ -164,9 +285,12 @@ public class LanLinkApp extends Application implements ClientListener {
         connectStatus.setText("Bağlanılıyor: " + host + "...");
         myNick = nick;
         joined = false;
+        avatars.clear();
+        String avatar = myAvatar;
         io.execute(() -> {
             try {
                 client = new LanLinkClient(this);
+                client.setAvatar(avatar);                // JOIN onaylanınca kendiliğinden gönderilir
                 client.connect(host, port, nick);       // başarı: ilk USERS gelince sohbet ekranı açılır
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -181,36 +305,56 @@ public class LanLinkApp extends Application implements ClientListener {
 
     private BorderPane chatScreen() {
         userList.setPlaceholder(new Label("Kimse yok"));
-        userList.setPrefWidth(160);
+        userList.setPrefWidth(190);
         userList.setCellFactory(v -> new ListCell<>() {
             @Override protected void updateItem(String u, boolean empty) {
                 super.updateItem(u, empty);
-                setText(empty || u == null ? null : u.equals(myNick) ? u + " (sen)" : u);
+                if (empty || u == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(u.equals(myNick) ? u + " (sen)" : u);
+                    setGraphic(avatarOf(u, 14));
+                    setGraphicTextGap(8);
+                }
             }
         });
-        userList.getSelectionModel().selectedItemProperty().addListener((o, old, u) -> updateTarget());
-        Button everyone = new Button("Herkese yaz");
-        everyone.setMaxWidth(Double.MAX_VALUE);
-        everyone.setOnAction(e -> userList.getSelectionModel().clearSelection());
-        VBox left = new VBox(8, new Label("Çevrimiçi"), userList, everyone);
+        userList.setOnMouseClicked(e -> {                    // çift tıklama: özel sohbet penceresi
+            if (e.getClickCount() == 2 && selectedUser() != null) openPm(selectedUser()).show();
+        });
+        Button privateChat = new Button("Özel sohbet");
+        privateChat.setMaxWidth(Double.MAX_VALUE);
+        privateChat.setOnAction(e -> {
+            String u = selectedUser();
+            if (u == null) info("Önce soldaki listeden bir kişi seçin (veya kişiye çift tıklayın).");
+            else openPm(u).show();
+        });
+        Button photo = new Button("Profil fotoğrafı");
+        photo.setMaxWidth(Double.MAX_VALUE);
+        photo.setOnAction(e -> chooseAvatar());
+        Button theme = themeButton();
+        theme.setMaxWidth(Double.MAX_VALUE);
+        Label online = new Label("Çevrimiçi (özel sohbet için çift tıklayın)");
+        online.setWrapText(true);
+        VBox left = new VBox(8, online, userList, privateChat, photo, theme);
         VBox.setVgrow(userList, Priority.ALWAYS);
         left.setPadding(new Insets(0, 10, 0, 0));
 
         chat.setEditable(false);
         chat.setWrapText(true);
 
-        input.setPromptText("Mesaj yazın, Enter ile gönderin");
+        input.setPromptText("Herkese mesaj yazın, Enter ile gönderin");
         input.setOnAction(e -> sendChat());
         Button send = new Button("Gönder");
         send.setOnAction(e -> sendChat());
         Button file = new Button("Dosya gönder");
-        file.setOnAction(e -> chooseAndOffer());
+        file.setOnAction(e -> chooseAndOffer(selectedUser(), stage));
         Button ping = new Button("Ping");
         ping.setOnAction(e -> io.execute(() -> {
             try { client.ping(pingSeq.incrementAndGet()); } catch (Exception ex) { onError(500, ex.getMessage()); }
         }));
         HBox.setHgrow(input, Priority.ALWAYS);
-        HBox inputRow = new HBox(8, target, input, send, file, ping);
+        HBox inputRow = new HBox(8, new Label("Herkese:"), input, send, file, ping);
         inputRow.setAlignment(Pos.CENTER_LEFT);
 
         progress.setMaxWidth(Double.MAX_VALUE);
@@ -218,65 +362,93 @@ public class LanLinkApp extends Application implements ClientListener {
         HBox.setHgrow(progress, Priority.ALWAYS);
         HBox transferRow = new HBox(8, transferStatus, progress);
         transferRow.setAlignment(Pos.CENTER_LEFT);
-        status.setStyle("-fx-text-fill: gray;");
+        status.getStyleClass().add("muted");
 
         VBox bottom = new VBox(8, inputRow, transferRow, status);
         bottom.setPadding(new Insets(10, 0, 0, 0));
 
         BorderPane root = new BorderPane(chat, null, null, bottom, left);
         root.setPadding(new Insets(12));
-        updateTarget();
         return root;
     }
 
     private void showChat() {
-        stage.setScene(new Scene(chatScreen(), 820, 540));
+        if (myAvatar != null) avatars.put(myNick, decode(myAvatar));   // sunucu eski sürümse en azından kendimiz görelim
+        stage.setScene(themed(new Scene(chatScreen(), 860, 560)));
         stage.setTitle("LANLink — " + myNick);
         status.setText("Bağlı. İndirilen dosyalar: " + DOWNLOADS.toAbsolutePath());
         input.requestFocus();
     }
 
-    /** Listede kişi seçiliyse mesaj PM gider, değilse ALL. */
+    /** Listede seçili kişi (kendimiz hariç); dosya gönderme ve özel sohbet bunu kullanır. */
     private String selectedUser() {
         String u = userList.getSelectionModel().getSelectedItem();
         return u == null || u.equals(myNick) ? null : u;
     }
 
-    private void updateTarget() {
-        String u = selectedUser();
-        target.setText(u == null ? "Herkese:" : u + " (özel):");
-        target.setStyle(u == null ? "" : "-fx-font-weight: bold;");
-    }
-
+    /** Ana pencere her zaman herkese yazar; özel mesajlar PrivateChatWindow'dan gider. */
     private void sendChat() {
         String text = input.getText().strip();
         if (text.isEmpty()) return;
-        String to = selectedUser();
         input.clear();
         io.execute(() -> {
-            try {
-                client.sendChat(to == null ? "ALL" : to, text);
-                if (to != null) Platform.runLater(() -> chat.appendText("[PM → " + to + "] " + text + "\n"));
-            } catch (Exception e) { onError(500, e.getMessage()); }
+            try { client.sendChat("ALL", text); } catch (Exception e) { onError(500, e.getMessage()); }
         });
     }
 
+    // ---------- Özel sohbet pencereleri ----------
+
+    /** Kişinin penceresini döndürür, yoksa oluşturur (göstermez). */
+    private PrivateChatWindow openPm(String peer) {
+        PrivateChatWindow w = pms.get(peer);
+        if (w != null) return w;
+        PrivateChatWindow[] self = new PrivateChatWindow[1];
+        w = new PrivateChatWindow(peer, avatarOf(peer, 20),
+                text -> sendPm(peer, text),
+                () -> chooseAndOffer(peer, self[0].stage));
+        self[0] = w;
+        theme(w.stage.getScene().getRoot());
+        w.setOnline(users.contains(peer));
+        PrivateChatWindow created = w;
+        w.stage.setOnHidden(e -> pms.remove(peer, created));
+        pms.put(peer, w);
+        return w;
+    }
+
+    private void sendPm(String to, String text) {
+        PrivateChatWindow w = pms.get(to);
+        if (w != null) w.append("Sen: " + text);
+        io.execute(() -> {
+            try { client.sendChat(to, text); } catch (Exception e) { onError(500, e.getMessage()); }
+        });
+    }
+
+    private void closeAllPms() {
+        new ArrayList<>(pms.values()).forEach(w -> w.stage.close());
+    }
+
+    /** Dosya olaylarını ana sohbete, o kişiyle özel pencere açıksa oraya da yazar. */
+    private void log(String peer, String line) {
+        chat.appendText(line + "\n");
+        PrivateChatWindow w = pms.get(peer);
+        if (w != null) w.append(line);
+    }
+
     /** FileChooser → FileSender açar → FILE_OFFER; cevap onFileAnswer'da gelir. */
-    private void chooseAndOffer() {
-        String to = selectedUser();
+    private void chooseAndOffer(String to, Stage owner) {
         if (to == null) {
             info("Önce soldaki listeden dosyayı göndereceğiniz kişiyi seçin.");
             return;
         }
-        File f = new FileChooser().showOpenDialog(stage);
+        File f = new FileChooser().showOpenDialog(owner);
         if (f == null) return;
         io.execute(() -> {
             try {
                 FileSender sender = new FileSender(f.toPath());
                 sending.put(to + "/" + sender.name(), sender);
                 client.offerFile(to, sender);
-                Platform.runLater(() -> chat.appendText("» " + to + " kişisine dosya teklifi: " + sender.name()
-                        + " (" + human(sender.size()) + "). Cevap bekleniyor...\n"));
+                Platform.runLater(() -> log(to, "» " + to + " kişisine dosya teklifi: " + sender.name()
+                        + " (" + human(sender.size()) + "). Cevap bekleniyor..."));
             } catch (Exception e) { onError(500, e.getMessage()); }
         });
     }
@@ -284,7 +456,15 @@ public class LanLinkApp extends Application implements ClientListener {
     // ---------- ClientListener (okuma thread'inden çağrılır) ----------
 
     @Override public void onChat(String from, boolean pm, String text) {
-        Platform.runLater(() -> chat.appendText((pm ? "[PM] " : "") + from + ": " + text + "\n"));
+        Platform.runLater(() -> {
+            if (!pm) {
+                chat.appendText(from + ": " + text + "\n");
+                return;
+            }
+            PrivateChatWindow w = openPm(from);
+            w.append(from + ": " + text);
+            if (!w.stage.isShowing()) w.show();               // yeni konuşma: pencere kendiliğinden açılır
+        });
     }
 
     @Override public void onUsers(List<String> list) {
@@ -296,8 +476,25 @@ public class LanLinkApp extends Application implements ClientListener {
             String keep = userList.getSelectionModel().getSelectedItem();
             users.setAll(list);
             if (keep != null && list.contains(keep)) userList.getSelectionModel().select(keep);
-            updateTarget();
+            avatars.keySet().retainAll(list);                 // çıkanların fotoğrafı unutulur
+            pms.forEach((peer, w) -> w.setOnline(list.contains(peer)));
         });
+    }
+
+    @Override public void onAvatar(String nick, byte[] image) {
+        Image img = new Image(new ByteArrayInputStream(image));
+        Platform.runLater(() -> {
+            if (img.isError()) return;
+            avatars.put(nick, img);
+            userList.refresh();
+            PrivateChatWindow w = pms.get(nick);
+            if (w != null) w.setAvatar(avatarOf(nick, 20));
+        });
+    }
+
+    @Override public void onAvatarRejected() {
+        Platform.runLater(() -> chat.appendText(
+                "! Sunucu profil fotoğrafını desteklemiyor (sunucu eski sürüm). Fotoğrafınızı yalnızca siz görüyorsunuz.\n"));
     }
 
     @Override public void onError(int code, String reason) {
@@ -327,8 +524,9 @@ public class LanLinkApp extends Application implements ClientListener {
             a.setTitle("Dosya teklifi");
             a.setHeaderText(null);
             a.initOwner(stage);
+            theme(a.getDialogPane());
             boolean yes = a.showAndWait().filter(b -> b == ButtonType.YES).isPresent();
-            chat.appendText((yes ? "« Kabul edildi: " : "« Reddedildi: ") + name + " (" + from + ")\n");
+            log(from, (yes ? "« Kabul edildi: " : "« Reddedildi: ") + name + " (" + from + ")");
             io.execute(() -> {
                 try {
                     client.answerFile(from, name, yes);
@@ -336,10 +534,10 @@ public class LanLinkApp extends Application implements ClientListener {
                     startProgress("Alınıyor: " + name);
                     boolean ok = FileReceiver.receive(ip, port, DOWNLOADS,
                             done -> Platform.runLater(() -> progress.setProgress(size == 0 ? 1 : (double) done / size)));
-                    finishProgress(ok ? "« " + name + " alındı, SHA-256 eşleşti: " + DOWNLOADS.resolve(name).toAbsolutePath()
-                                      : "« " + name + " SHA-256 TUTMADI, dosya silindi.");
+                    finishProgress(from, ok ? "« " + name + " alındı, SHA-256 eşleşti: " + DOWNLOADS.resolve(name).toAbsolutePath()
+                                            : "« " + name + " SHA-256 TUTMADI, dosya silindi.");
                 } catch (Exception e) {
-                    finishProgress("« " + name + " alınamadı: " + e.getMessage());
+                    finishProgress(from, "« " + name + " alınamadı: " + e.getMessage());
                 }
             });
         });
@@ -350,19 +548,19 @@ public class LanLinkApp extends Application implements ClientListener {
         if (sender == null) return;
         if (!accepted) {
             sender.close();
-            Platform.runLater(() -> chat.appendText("» " + from + " dosyayı reddetti: " + name + "\n"));
+            Platform.runLater(() -> log(from, "» " + from + " dosyayı reddetti: " + name));
             return;
         }
-        Platform.runLater(() -> chat.appendText("» " + from + " kabul etti, gönderiliyor: " + name + "\n"));
+        Platform.runLater(() -> log(from, "» " + from + " kabul etti, gönderiliyor: " + name));
         io.execute(() -> {
             try {
                 startProgress("Gönderiliyor: " + name);
                 long size = sender.size();
                 boolean ok = sender.sendAfterAccept(
                         done -> Platform.runLater(() -> progress.setProgress(size == 0 ? 1 : (double) done / size)));
-                finishProgress(ok ? "» " + name + " gönderildi, SHA-256 eşleşti." : "» " + name + " gönderildi ama SHA-256 TUTMADI.");
+                finishProgress(from, ok ? "» " + name + " gönderildi, SHA-256 eşleşti." : "» " + name + " gönderildi ama SHA-256 TUTMADI.");
             } catch (Exception e) {
-                finishProgress("» " + name + " gönderilemedi: " + e.getMessage());
+                finishProgress(from, "» " + name + " gönderilemedi: " + e.getMessage());
             }
         });
     }
@@ -386,7 +584,8 @@ public class LanLinkApp extends Application implements ClientListener {
                     status.setText("Bağlı.");
                 } else {
                     joined = false;
-                    stage.setScene(new Scene(connectScreen(), 460, 420));
+                    closeAllPms();
+                    stage.setScene(themed(new Scene(connectScreen(), 460, 540)));
                     stage.setTitle("LANLink");
                     connectBtn.setDisable(false);
                     connectStatus.setText("Sunucuyla bağlantı kesildi.");
@@ -406,9 +605,9 @@ public class LanLinkApp extends Application implements ClientListener {
         });
     }
 
-    private void finishProgress(String chatLine) {
+    private void finishProgress(String peer, String chatLine) {
         Platform.runLater(() -> {
-            chat.appendText(chatLine + "\n");
+            log(peer, chatLine);
             transferStatus.setText("");
             progress.setVisible(false);
         });
@@ -418,6 +617,7 @@ public class LanLinkApp extends Application implements ClientListener {
         Alert a = new Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK);
         a.setHeaderText(null);
         a.initOwner(stage);
+        theme(a.getDialogPane());
         a.showAndWait();
     }
 

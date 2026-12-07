@@ -5,5 +5,6 @@ public enum Command {
     DISCOVER, SERVER_HERE, HEARTBEAT,          // UDP 5051
     JOIN, MSG, LIST, USERS, PING, PONG,        // TCP 5050
     FILE_OFFER, FILE_ACCEPT, FILE_REJECT,
+    AVATAR,                                    // profil fotoğrafı (base64 JPEG)
     OK, ERR, BYE
 }

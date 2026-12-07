@@ -56,6 +56,13 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - 63 test; `DiscoveryPresenceTest`'teki yarış (iki kullanıcı aynı anda JOIN) düzeltildi, 3 kez üst üste yeşil.
 - **Claude için:** kullanıcının ekranında SendKeys/fare simülasyonu YAPMA (tuşlar Claude Code terminaline gitti, "ali" mesajı olarak gönderildi). GUI'yi kontrol için yalnızca ekran görüntüsü.
 
+- [x] **Profil fotoğrafı, ayrı özel sohbet penceresi, açık/koyu tema (2026-12-07, Mac'ten, branch `feature/profil-foto-ozel-pencere-tema`):**
+  - Protokole `AVATAR` eklendi: client `AVATAR <base64>` yollar, sunucu saklar, `OK AVATAR` döner ve herkese `AVATAR <nick> <base64>` iletir; sonradan katılana eskilerin fotoğraflarını JOIN'den sonra yollar. Fotoğraf `Avatars` ile 64x64 JPEG'e küçültülür, base64 ≤ 3800 karakter (4096 satır sınırına sığsın diye).
+  - **Sunucu da değişti:** fotoğrafların görünmesi için sunucu bilgisayarı bu branch'le yeniden derlenmeli. Eski sunucu `AVATAR`'a 400 döner; client bunu "sunucu desteklemiyor" diye gösterir, sohbet etkilenmez.
+  - Özel mesajlar artık `PrivateChatWindow`'da (kişiye çift tıklama veya gelen PM ile açılır). Ana pencere hep herkese yazar.
+  - Tema: `lanlink.css`, pencere köküne `dark` sınıfı. Tema ve fotoğraf `java.util.prefs` ile hatırlanır.
+  - `Launcher` `java.awt.headless=true` yapar (ImageIO, JavaFX ile çakışmasın). 67 test yeşil.
+
 ## Sıradaki iş
 - Adım 3–8 `2157e8a` ile GitHub'da. Sırada Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
 - Rapor: Introduction, System Architecture (diyagramlı), Protocol Design dolu. Sırada Implementation; Testing/Results ölçümlerden sonra.

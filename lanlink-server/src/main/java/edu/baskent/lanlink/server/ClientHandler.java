@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 /**
  * Bir TCP bağlantısının yaşam döngüsü: satırı okur, parse eder, komuta göre işler.
@@ -63,11 +64,22 @@ public class ClientHandler implements Runnable {
                 nick = n;
                 send(Message.of(Command.OK, "JOIN"));
                 registry.broadcastUsers();
+                registry.avatars().forEach((who, img) -> {           // yeni gelen, eskilerin fotoğraflarını alsın
+                    if (!who.equals(nick)) send(Message.of(Command.AVATAR, who, img));
+                });
             }
             case MSG -> {
                 String[] f = m.fields(2);                       // hedef, metin
                 if (f[0].equals("ALL")) registry.broadcast(Message.of(Command.MSG, nick, "ALL", f[1]));
                 else target(f[0]).send(Message.of(Command.MSG, nick, "PM", f[1]));
+            }
+            case AVATAR -> {                                      // base64 JPEG; boyutu satır sınırı (4096) keser
+                String img = m.fields(1)[0];
+                try { Base64.getDecoder().decode(img); }
+                catch (IllegalArgumentException e) { throw new ProtocolException(ErrorCode.BAD_REQUEST); }
+                registry.setAvatar(nick, img);
+                send(Message.of(Command.OK, "AVATAR"));
+                registry.broadcast(Message.of(Command.AVATAR, nick, img));
             }
             case LIST -> send(registry.usersMessage());           // sadece isteyene
             case PING -> send(new Message(Command.PONG, m.rest()));
