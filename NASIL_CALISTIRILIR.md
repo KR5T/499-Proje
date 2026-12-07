@@ -50,12 +50,15 @@ VS Code'dan: `lanlink-client/src/main/java/edu/baskent/lanlink/client/Launcher.j
 1. Sunucu "Bulunan sunucular" listesinde kendiliğinden çıkar (UDP broadcast ile, IP yazmadan).
 2. Çıkmazsa **Yenile**'ye basın. Yine çıkmazsa sunucunun IP'sini **Manuel IP** kutusuna yazın (bkz. bölüm 5).
 3. Bir **takma ad** yazın (3–16 karakter: İngilizce harf, rakam veya `_`; Türkçe karakter ve boşluk yok) ve **Bağlan**'a basın.
+4. (İsteğe bağlı) **Fotoğraf seç** ile profil fotoğrafı ekleyin (JPG, PNG, GIF, BMP). Fotoğraf 64x64'e küçültülür ve bir sonraki açılışta hatırlanır.
 
 Sohbet ekranında:
 
-- Mesaj yazıp **Enter**: herkese gider.
-- Soldaki listeden bir kişi seçiliyse mesaj **yalnızca ona** (özel) gider. **Herkese yaz** seçimi kaldırır.
-- **Dosya gönder**: önce listeden kişiyi seçin. Karşı taraf kabul ederse dosya doğrudan ona gider ve SHA-256 ile doğrulanır.
+- Ana penceredeki mesajlar her zaman **herkese** gider.
+- **Özel sohbet:** listede kişiye **çift tıklayın** (veya seçip **Özel sohbet**'e basın). O kişiyle konuşma **ayrı bir pencerede** açılır. Size özel mesaj gelince pencere kendiliğinden açılır. Kişi çıkarsa pencerede "çevrimdışı" yazar.
+- Kullanıcı listesinde herkesin **profil fotoğrafı** (yoksa adının baş harfi) görünür. Sohbet ekranındaki **Profil fotoğrafı** düğmesiyle fotoğrafı değiştirebilirsiniz.
+- **Koyu tema / Açık tema** düğmesi arka planı değiştirir (koyu temada yazılar beyaz). Seçim hatırlanır.
+- **Dosya gönder**: listeden kişiyi seçin (veya özel sohbet penceresindeki **Dosya gönder**). Karşı taraf kabul ederse dosya doğrudan ona gider ve SHA-256 ile doğrulanır.
 - Alınan dosyalar client'ın çalıştığı klasördeki **`downloads/`** klasörüne iner.
 - **Ping**: sunucuya gidiş-dönüş süresini (RTT) en alt satırda gösterir.
 
@@ -87,8 +90,9 @@ Bir sunucu ve iki GUI client açın (üç ayrı terminal). İki pencere üst üs
 | 3 | 2. pencere: takma ad `ali` → **Bağlan** | "Bu isim alınmış" uyarısı |
 | 4 | 2. pencere: `ayse` → **Bağlan** | İki pencerede de liste `ali`, `ayse` olur |
 | 5 | ali: `merhaba şişli çiçek` yazıp Enter | İki pencerede de görünür, Türkçe karakterler düzgün |
-| 6 | ali: soldan `ayse`'yi seçip mesaj yazın | Sadece ayşede `[PM] ali: ...` görünür |
-| 7 | ali: **Herkese yaz** | Mesaj kutusunun solunda yine "Herkese:" yazar |
+| 6 | ali: soldan `ayse`'ye çift tıklayıp mesaj yazın | Alide "Özel sohbet — ayse" penceresi açılır; ayşede de "Özel sohbet — ali" penceresi kendiliğinden açılır, mesaj yalnızca orada görünür |
+| 7 | ali: **Profil fotoğrafı** → bir resim seçin | İki pencerede de alinin adının yanında fotoğraf çıkar |
+| 7b | **Koyu tema** | Arka plan koyulaşır, yazılar beyaz olur; açık özel pencereler de değişir |
 | 8 | ali: `ayse` seçiliyken **Dosya gönder** → birkaç MB'lık bir dosya | Ayşede kabul/ret penceresi açılır |
 | 9 | ayşe: **Evet** | İlerleme çubuğu dolar, iki tarafta "SHA-256 eşleşti" yazar |
 | 10 | `downloads/` klasörüne bakın | Gönderilen dosya orada |
@@ -120,9 +124,10 @@ Sonuç `BUILD SUCCESS` ise hepsi geçmiştir. VS Code'da soldaki **Testing** (de
 | Test sınıfı | Neyi kontrol eder |
 |---|---|
 | `ParserTest` | Protokol: her komut satırı okunup aynı satıra geri çevriliyor, Türkçe UTF-8, 4096 bayt sınırı, takma ad kuralı |
-| `ServerCoreTest` | Sunucu: grup/özel mesaj, 409 (isim alınmış), 401 (JOIN'den önce mesaj), 400/404/413 hataları, kopma, BYE, dosya teklifinin iletilmesi |
+| `ServerCoreTest` | Sunucu: grup/özel mesaj, 409 (isim alınmış), 401 (JOIN'den önce mesaj), 400/404/413 hataları, kopma, BYE, dosya teklifinin iletilmesi, profil fotoğrafının (AVATAR) herkese ve sonradan gelenlere iletilmesi |
 | `DiscoveryPresenceTest` | Sunucu: DISCOVER cevabı, yabancı UDP paketlerinin yok sayılması, heartbeat'siz kullanıcının düşmesi |
-| `LanLinkClientTest` | Client: sohbet, kullanıcı listesi, ping, hata mesajları, dosya teklifi/cevabı |
+| `LanLinkClientTest` | Client: sohbet, kullanıcı listesi, ping, hata mesajları, dosya teklifi/cevabı, profil fotoğrafı |
+| `AvatarsTest` | Profil fotoğrafı: büyük resim 64x64'e iner ve protokol satırına (4096 bayt) sığar; resim olmayan dosya reddedilir |
 | `DiscoveryTest` | Client: sunucuyu IP'siz bulma (< 1 s), heartbeat ile listede kalma |
 | `FileTransferTest` | Dosya: 1 KB, 10 MB, boş dosya, bozuk hash'in reddi, `../` ile klasör dışına yazma engeli, sunucu üzerinden uçtan uca gönderim |
 
@@ -144,4 +149,5 @@ Testler gerçek soketlerle ama yalnızca bu bilgisayar içinde (127.0.0.1) çal�
 | Dosya teklifi kabul edildi ama gelmiyor | Alıcı gönderenin bilgisayarına bağlanır: gönderende de Java'ya firewall izni gerekir. |
 | `Address already in use` / port 5050 kullanımda | Başka bir sunucu zaten açık. Önceki terminali kapatın. |
 | Mac'te client açılmıyor | Client JAR'ı Windows'ta derlenmiş olabilir. Mac'te `./mvnw package` ile yeniden derleyin. |
+| "Sunucu profil fotoğrafını desteklemiyor" | Sunucu eski sürüm. Sunucu bilgisayarında `git pull`, yeniden derleme ve sunucuyu yeniden başlatma. |
 | Telnet bağlantısı 15 saniyede kopuyor | Normal: heartbeat göndermeyen bağlantılar düşürülür. Elle deneme için `--cli` client'ı kullanın. |

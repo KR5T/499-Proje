@@ -157,7 +157,9 @@ Bir pencere açılır:
 Sohbet ekranı:
 
 - Mesaj yazıp **Enter** → herkese gider. Mesajlarda Türkçe karakter kullanılabilir.
-- Soldaki listeden bir kişi seçiliyse mesaj **sadece ona** gider. **Herkese yaz** seçimi kaldırır.
+- **Özel sohbet:** listede kişiye **çift tıklayın**; konuşma ayrı bir pencerede açılır.
+- **Profil fotoğrafı:** bağlan ekranında **Fotoğraf seç** veya sohbet ekranında **Profil fotoğrafı**. (iPhone'dan gelen HEIC fotoğraflar desteklenmez; önce JPG'ye çevirin.)
+- **Koyu tema / Açık tema** düğmesi arka planı değiştirir.
 - **Dosya gönder** → önce listeden kişiyi seçin. Karşı taraf kabul edince dosya doğrudan ona gider ve SHA-256 ile doğrulanır.
 - Gelen dosyalar proje klasöründeki **`downloads/`** klasörüne iner (`open downloads` ile açabilirsiniz).
 - **Ping** → sunucuya gidiş-dönüş süresi (RTT) en alt satırda.
@@ -179,7 +181,8 @@ Komutlar: `<metin>` herkese, `/pm <nick> <metin>`, `/list`, `/ping`, `/send <nic
 | 1 | Mac'te client'ı açın | Sunucu listede çıkar (çıkmazsa Manuel IP) |
 | 2 | Bağlanın | İki tarafta da kullanıcı listesi güncellenir |
 | 3 | Türkçe karakterli mesaj (`şişli çiçek ığdır`) | İki tarafta da düzgün görünür |
-| 4 | Özel mesaj (karşıdakini seçip yazın) | Sadece onda `[PM] ...` görünür |
+| 4 | Özel mesaj (karşıdakine çift tıklayıp yazın) | İki tarafta da ayrı "Özel sohbet" penceresi açılır |
+| 4b | Profil fotoğrafı seçin | Karşı tarafın listesinde fotoğrafınız görünür |
 | 5 | Windows → Mac dosya gönderimi | Mac'te kabul penceresi, ilerleme çubuğu, "SHA-256 eşleşti", dosya `downloads/`'ta |
 | 6 | Mac → Windows dosya gönderimi | Aynısı, Windows tarafında |
 | 7 | Bir teklifi **Hayır** ile reddedin | Gönderende "dosyayı reddetti" |

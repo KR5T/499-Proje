@@ -14,6 +14,7 @@ import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -32,6 +33,8 @@ public class LanLinkClient {
     private String host, nick;
     private int port;
     private HeartbeatSender heartbeat;
+    private volatile String avatar;                           // base64 JPEG; JOIN onaylanınca gönderilir
+    private volatile boolean joinOk, avatarPending;
     int heartbeatUdpPort = Constants.UDP_PORT;                // testler kendi UDP portunu ve
     long heartbeatIntervalMs = Constants.HEARTBEAT_INTERVAL_MS; // daha kısa aralığı verir
 
@@ -40,6 +43,7 @@ public class LanLinkClient {
     public void connect(String host, int port, String nick) throws IOException {
         this.host = host; this.port = port; this.nick = nick;
         closedByUser = false;
+        joinOk = false;
         socket = new Socket();
         socket.connect(new InetSocketAddress(host, port), 3_000);   // 3 s bağlantı zaman aşımı
         socket.setTcpNoDelay(true);
@@ -106,6 +110,11 @@ public class LanLinkClient {
             case USERS -> listener.onUsers(m.rest().isEmpty() ? List.of() : List.of(m.rest().split(",")));
             case ERR -> {
                 String[] f = m.fields(2);
+                if (avatarPending && f[0].equals("400")) {      // eski sunucu AVATAR'ı bilmiyor
+                    avatarPending = false;
+                    listener.onAvatarRejected();
+                    return;
+                }
                 listener.onError(Integer.parseInt(f[0]), f[1]);
             }
             case PONG -> {
@@ -120,7 +129,18 @@ public class LanLinkClient {
                 String[] f = m.fields(2);
                 listener.onFileAnswer(f[0], f[1], m.command() == Command.FILE_ACCEPT);
             }
-            default -> { /* OK: şimdilik yoksay */ }
+            case OK -> {
+                if (m.rest().equals("JOIN")) {                   // yeniden bağlanınca da fotoğraf tekrar gider
+                    joinOk = true;
+                    if (avatar != null) sendAvatarQuietly();
+                } else if (m.rest().equals("AVATAR")) avatarPending = false;
+            }
+            case AVATAR -> {
+                String[] f = m.fields(2);
+                byte[] img;
+                try { img = Base64.getDecoder().decode(f[1]); } catch (IllegalArgumentException e) { return; }
+                listener.onAvatar(f[0], img);
+            }
         }
     }
 
@@ -130,6 +150,22 @@ public class LanLinkClient {
     }
 
     public void sendChat(String to, String text) throws IOException { send(Message.of(Command.MSG, to, text)); }
+
+    /** Profil fotoğrafını ayarlar; bağlıysa hemen, değilse JOIN onaylanınca gönderilir. */
+    public void setAvatar(String base64) throws IOException {
+        avatar = base64;
+        if (joinOk && base64 != null) {
+            avatarPending = true;
+            send(Message.of(Command.AVATAR, base64));
+        }
+    }
+
+    private void sendAvatarQuietly() {
+        try {
+            avatarPending = true;
+            send(Message.of(Command.AVATAR, avatar));
+        } catch (IOException ignored) { /* bağlantı koptuysa okuma döngüsü bildirir */ }
+    }
 
     public void requestUsers() throws IOException { send(new Message(Command.LIST, "")); }
 

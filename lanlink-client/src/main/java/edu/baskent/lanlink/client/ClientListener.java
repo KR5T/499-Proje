@@ -11,4 +11,10 @@ public interface ClientListener {
     void onFileAnswer(String from, String fileName, boolean accepted);
     void onRtt(long seq, long rttMs);
     void onDisconnected();
+
+    /** Bir kullanıcının profil fotoğrafı geldi (JPEG baytları). CLI kullanmaz. */
+    default void onAvatar(String nick, byte[] image) {}
+
+    /** Sunucu AVATAR komutunu tanımadı (eski sürüm sunucu). */
+    default void onAvatarRejected() {}
 }
