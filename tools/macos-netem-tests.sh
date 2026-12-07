@@ -41,6 +41,7 @@ cleanup() {
   dnctl -q flush 2>/dev/null
   [ -n "$TOKEN" ] && pfctl -X "$TOKEN" >/dev/null 2>&1
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null
+  pkill -f "lanlink-server.jar bench" 2>/dev/null   # sudo -u ile başlayan java alt süreci de kapansın
   chown -R "$USER_NAME" results captures 2>/dev/null
   log "Temizlendi: dummynet kuralları kaldırıldı, yerel sunucu kapatıldı."
 }
