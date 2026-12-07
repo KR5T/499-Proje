@@ -33,4 +33,8 @@ java -jar lanlink-client/target/lanlink-client.jar
 - Çalıştırma, bağlanma, iki bilgisayarla deneme ve test listesi: [`NASIL_CALISTIRILIR.md`](NASIL_CALISTIRILIR.md)
 - Mac'ten client olarak bağlanma (kurulum, derleme, izinler): [`MAC_CLIENT_KILAVUZU.md`](MAC_CLIENT_KILAVUZU.md)
 - Proje durumu ve yapılacaklar: [`memory.md`](memory.md)
+- Protokolün tam tanımı: [`docs/PROTOCOL.md`](docs/PROTOCOL.md)
+- Ölçüm sonuçları (T1–T9) ve açıklaması: [`results/README.md`](results/README.md); tcpdump kayıtları `captures/`
+- Ölçümleri tekrar almak: `Bench` sınıfı ve `sudo bash tools/macos-netem-tests.sh` (macOS dummynet)
+- IEEE formatında rapor: `python3 -I docs/report/report.py . <repo dışında bir yol>.docx` (ekip bilgisi için `docs/report/team.local.json`, git-ignore'da)
 - Çalışma düzeni: her iş için bir branch (`feature/...`) açılır ve pull request ile `main`'e birleştirilir.
