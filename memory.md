@@ -63,6 +63,9 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
   - Tema: `lanlink.css`, pencere köküne `dark` sınıfı. Tema ve fotoğraf `java.util.prefs` ile hatırlanır.
   - `Launcher` `java.awt.headless=true` yapar (ImageIO, JavaFX ile çakışmasın). 67 test yeşil.
 
+- [x] **Sohbette resim önizlemesi (2026-12-07, branch `feature/sohbette-resim`):** sohbet alanı TextArea yerine `ChatView` (satırlar + resim). Dosya aktarımı başarılı ve uzantı jpg/jpeg/png/gif/bmp ise iki tarafta da önizleme (240 px), tıklayınca ayrı pencerede büyük. Protokol değişmedi, sunucu güncellemesi gerekmez.
+  **Claude için:** GUI denemesinde Manuel IP'ye güvenme: keşif bir sunucu seçince Manuel IP temizlenir ve gerçek ağdaki sunucuya bağlanılır (2026-12-07'de deneme client'ı "ayse" yanlışlıkla KR5T'nin sunucusuna girdi).
+
 ## Sıradaki iş
 - Adım 3–8 `2157e8a` ile GitHub'da. Sırada Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
 - Rapor: Introduction, System Architecture (diyagramlı), Protocol Design dolu. Sırada Implementation; Testing/Results ölçümlerden sonra.

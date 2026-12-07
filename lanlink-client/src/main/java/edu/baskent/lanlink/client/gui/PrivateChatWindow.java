@@ -6,7 +6,6 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -14,6 +13,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 final class PrivateChatWindow {
     final String peer;
     final Stage stage = new Stage();
-    private final TextArea log = new TextArea();
+    private final ChatView log = new ChatView();
     private final TextField input = new TextField();
     private final Button send = new Button("Gönder");
     private final Button file = new Button("Dosya gönder");
@@ -32,8 +32,6 @@ final class PrivateChatWindow {
 
     PrivateChatWindow(String peer, Node avatar, Consumer<String> onSend, Runnable onFile) {
         this.peer = peer;
-        log.setEditable(false);
-        log.setWrapText(true);
         input.setPromptText(peer + " kişisine özel mesaj, Enter ile gönderin");
         Runnable doSend = () -> {
             String text = input.getText().strip();
@@ -64,7 +62,9 @@ final class PrivateChatWindow {
         setOnline(true);
     }
 
-    void append(String line) { log.appendText(line + "\n"); }
+    void append(String line) { log.appendText(line); }
+
+    void appendImage(String caption, Path file) { log.appendImage(caption, file); }
 
     void setAvatar(Node avatar) { header.getChildren().set(0, avatar); }
 
