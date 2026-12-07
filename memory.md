@@ -97,11 +97,15 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - `docs/PROTOCOL.md` yazıldı (AVATAR dahil).
 - IEEE formatında Word rapor: üreteç Mac'te scratchpad'de; .docx proje klasörünün DIŞINA (`~/Desktop/LanLink/`) yazılır, çünkü isim ve öğrenci no içerir.
 
+- **T2–T7 bitti (2026-12-07, dummynet, loopback):** T2 RTT 101,3±0,7 ms; T3 101,3±11,8 ms, 5×1000 mesaj sıralı; T4 %1/5/10 kayıpta 1136/478/144 Mbit/s, SHA 15/15; T5 keşif 19/20, yanlış çevrimdışı 0; **T7 yalnızca 1/5** (110 s): dosya hattı doldurunca heartbeat'ler 15 s'den fazla bekledi, sunucu client'ları düşürdü → raporda bulgu + çözüm önerisi (TCP satırını da canlılık say). T6/T8 dummynet'te yok.
+- **Wireshark** (Mac'te kurulu, `access_bpf` grubu → tshark/dumpcap şifresiz kayıt alır): gerçek LAN kaydı + 3 ekran görüntüsü rapora girdi. Gerçek LAN kaydı repoya konmadı (MAC adresleri + profil fotoğrafı); `~/Desktop/LanLink/ozel_kayitlar/`'da. Claude ekran görüntüsü alamıyor (Terminal'de Ekran Kaydı izni yok); pencereyi Claude açar, kullanıcı Cmd+Shift+4+Boşluk ile alır.
+- **IEEE rapor:** `~/Desktop/LanLink/LANLink_IEEE_Report.docx`, üreteç `~/Desktop/LanLink/rapor_uretici/` (`python3 -I report.py <repo> <çıktı.docx>`; sayılar results/'tan). Repo DIŞINDA (isimler var). Division of Work: Kürşat T7+T8, Serdar T1+grafikler (kolaylar); Ali Efe T9+T4, Ali Kağan Wireshark+T6, Berkay T2+T3, Cem T5+emülasyon.
+
 ## Sıradaki iş (sunum 2026-12-08)
 1. ~~T1 RTT~~ ✅. Kalan: gerçek LAN'da 10 MB throughput (Windows'ta biri kabul etmeli).
 2. **Wireshark kaydı** (KR5T'nin PC'si): handshake, LANLink mesajları (Follow TCP Stream), UDP broadcast → `captures/`. Demonun 5. adımı ve rapordaki Wireshark bölümü buna bağlı.
 3. ~~T9~~ ✅ (loopback). 4. 50 MB loopback ✅; iki bilgisayar arasında prova kaldı. 5. ~~`docs/PROTOCOL.md`~~ ✅.
-6. **T2–T8:** `sudo bash tools/macos-netem-tests.sh` (Mac, ~30 dk) çalıştırılacak; sonra IEEE rapor (.docx), slaytlar, prova.
+6. ~~T2–T8~~ ✅ (T7 kısmi), ~~IEEE rapor~~ ✅ (Word'de kontrol + üniversite adı kaldı). Sırada: **pptx sunum**, demo videosu, prova.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
@@ -137,9 +141,11 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 - [x] T9 yük testi (`Bench load`): 3600 mesaj, 21600/21600, kayıp/tekrar 0; 12 client da geçti
 - [ ] Wireshark kaydı → `captures/` (.pcapng): handshake, FIN, LANLink mesajları, UDP broadcast
 - [ ] 50 MB dosyayla demo provası (iki bilgisayar; loopback'te 3/3 geçti)
-- [ ] T2–T5, T7: macOS dummynet ile (`tools/macos-netem-tests.sh`); T6/T8 desteklenmiyor → raporda kısıt
+- [x] T2–T5, T7 (dummynet; T7 1/5, heartbeat bulgusu); T6/T8 desteklenmiyor → raporda kısıt
+- [x] Wireshark kayıtları + 3 ekran görüntüsü
 
 **Teslim**
 - [x] `docs/PROTOCOL.md` (öneri bölüm 7 + `AVATAR`)
-- [ ] İngilizce rapor IEEE formatında .docx (T2–T8 sonuçlarından sonra)
+- [x] İngilizce rapor IEEE formatında .docx (Word'de kontrol edilecek)
+- [ ] pptx sunum
 - [ ] 10–12 slaytlık sunum, 2 dakikalık demo videosu, prova (2026-12-07 akşamı); sunum 2026-12-08
