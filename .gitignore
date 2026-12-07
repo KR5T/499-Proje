@@ -24,3 +24,11 @@ downloads/
 
 # Ekip içi belgeler (isim içeriyor); repoya konmaz, ekibe ayrıca paylaşılır
 *.pdf
+
+# Rapor: ekip isimleri/öğrenci no yalnızca yerelde; üretilen Word dosyası repo dışına yazılır
+docs/report/team.local.json
+*.docx
+__pycache__/
+
+# Demo için seçilen profil fotoğrafları (telif / kişisel); repoya konmaz
+Profil Fotoğrafı/

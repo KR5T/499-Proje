@@ -6,6 +6,7 @@ import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -27,10 +28,17 @@ public class FileSender implements AutoCloseable {
     private final String name;
 
     public FileSender(Path file) throws IOException {
+        this(file, 0);                                                  // portu işletim sistemi seçer
+    }
+
+    /** Ölçümler için sabit veri portu (ör. 6001): ağ emülasyonu kuralı yalnızca bu portu yavaşlatır. */
+    public FileSender(Path file, int dataPort) throws IOException {
         this.file = file;
         this.size = Files.size(file);
         this.name = file.getFileName().toString().replace(' ', '_');   // ad tek alan olmalı
-        this.dataServer = new ServerSocket(0);                          // portu işletim sistemi seçer
+        this.dataServer = new ServerSocket();
+        dataServer.setReuseAddress(true);                               // tekrarlarda aynı port hemen açılabilsin
+        dataServer.bind(new InetSocketAddress(dataPort));
         dataServer.setSoTimeout(60_000);                                // 60 s içinde bağlanılmazsa vazgeç
     }
 
