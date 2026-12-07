@@ -2,13 +2,14 @@
 
 > Bu repoda çalışan her Claude ve ekip üyesi için ortak not defteri.
 > **Yeni bir konuşmaya başlarken önce bunu oku.** İş bitince "Durum" ve "Yapılacaklar" bölümlerini güncelle.
-> Son güncelleme: 2026-12-06
+> Son güncelleme: 2026-12-07
 
 ## Çalışma kuralları (Claude için)
 - **Sormadan commit atma, push etme.** Soru sorulduysa sadece cevapla. Dosya değişikliği, commit ve push için ayrı ayrı onay al.
 - **Sormadan dosya silme.** Kişisel dosyalar (mp3, mp4 vb.) asla silinmez. Yer açmak gerekirse taşımayı öner.
 - Kullanıcı işletim sistemiyle uğraşmak istemiyor: **Ubuntu/VM kurulmayacak.**
-- Türkçe, sade anlat. Kullanıcı Windows (PowerShell) kullanıyor, Mac'i yok.
+- Türkçe, sade anlat. KR5T Windows (PowerShell) kullanıyor, Mac'i yok; sunucu onun PC'sinde.
+- Bir ekip üyesi de **Mac'te** Claude Code ile çalışıyor (client tarafı). Mac'te PDF okumak için pip yerine macOS'un PDFKit'i: `swift pdftext.swift <pdf>` (scratchpad'de küçük betik).
 - Hafıza bu dosyada tutulur, Claude'un genel hafızasında değil.
 ## Proje
 - **LANLink:** LAN'da sunucu IP'si yazmadan sohbet ve client'tan client'a dosya transferi. Bilgisayar ağları dersi, 6 kişilik ekip.
@@ -66,13 +67,39 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] **Sohbette resim önizlemesi (2026-12-07, branch `feature/sohbette-resim`):** sohbet alanı TextArea yerine `ChatView` (satırlar + resim). Dosya aktarımı başarılı ve uzantı jpg/jpeg/png/gif/bmp ise iki tarafta da önizleme (240 px), tıklayınca ayrı pencerede büyük. Protokol değişmedi, sunucu güncellemesi gerekmez.
   **Claude için:** GUI denemesinde Manuel IP'ye güvenme: keşif bir sunucu seçince Manuel IP temizlenir ve gerçek ağdaki sunucuya bağlanılır (2026-12-07'de deneme client'ı "ayse" yanlışlıkla KR5T'nin sunucusuna girdi).
 
-## Sıradaki iş
-- Adım 3–8 `2157e8a` ile GitHub'da. Sırada Adım 9 (JAR + gerçek LAN, rehber s. 27–28), Adım 10 (JUnit + T9 yük testi).
-- Rapor: Introduction, System Architecture (diyagramlı), Protocol Design dolu. Sırada Implementation; Testing/Results ölçümlerden sonra.
+## Öneriye göre durum (2026-12-07)
+Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-20; repoda yok, `.gitignore`'da, isim ve öğrenci no içeriyor). Görev dağılımı (kim hangi modül/test) o PDF'in 9. bölümünde; isimler public repoya yazılmıyor.
+
+**Özet: uygulama bitti, test/ölçüm ve teslim tarafı eksik.**
+
+| Öneri hedefi | Durum |
+|---|---|
+| 1. Metin tabanlı protokol | ✅ kodda. ❌ `docs/PROTOCOL.md` yok; yeni `AVATAR` komutu öneri tablosunda da yok |
+| 2. Çok thread'li sunucu, ≥10 client | ✅ kod (64 thread'lik havuz). ❌ 10 client ile denenmedi, T9 yazılmadı |
+| 3. UDP keşif | ✅ gerçek LAN'da Mac→Windows 26–220 ms (hedef < 3 s) |
+| 4. Grup/özel mesaj, kullanıcı listesi | ✅ iki bilgisayar arasında denendi |
+| 5. SHA-256'lı dosya aktarımı | ✅ gerçek LAN'da 4 aktarım, hash tuttu, 2,2–7,5 Mbps (`results/throughput.csv`, Mac'te). ❌ demodaki 50 MB denenmedi |
+| 6. netem T1–T9 + Wireshark | ❌ başlanmadı; `captures/` yok |
+
+- **Öneride olmayan ekstralar** (PR #1 ve #2, `main`'de): profil fotoğrafı, ayrı özel sohbet penceresi, açık/koyu tema, sohbette resim önizlemesi.
+- **Testler:** T1 kısmen (keşif süresi + 4 throughput satırı; 60 s RTT ve 5 tekrar yok). T2–T9 ve Wireshark bölümü yok.
+- **Başarı ölçütleri:** yalnızca "keşif < 3 s" sağlandı. 10 client, %10 kayıpta SHA-256, Wireshark'ta her komut, T1–T9 ortalama+std hepsi ölçüm bekliyor.
+- **Teslim:** kod + README ✅, JAR'lar ✅, protokol dokümanı ❌, rapor ⚠️ (Introduction, Architecture, Protocol Design dolu), sunum/demo videosu ❌.
+- **Canlı demo adımları:** 1–3 ✅, 4 (50 MB) ⚠️ denenmedi, 5 (Wireshark kaydı) ❌.
+- **Engel:** T2–T8 netem (Linux) istiyor; Ubuntu kurulmayacak, hocaya "clumsy olur mu" sorusu açık. Olmazsa raporda kısıt olarak yazılacak (ekip kararı).
+
+## Sıradaki iş (sunum 2026-12-08)
+1. **T1** (Mac'teki üyenin testi): Mac→Windows `--ping T1` (60 s RTT) + 10 MB throughput, 5'er tekrar → `results/`.
+2. **Wireshark kaydı** (KR5T'nin PC'si): handshake, LANLink mesajları (Follow TCP Stream), UDP broadcast → `captures/`. Demonun 5. adımı ve rapordaki Wireshark bölümü buna bağlı.
+3. **T9 yük testi** kodu (6 client × 10 msg/s, kayıp/çift 0), tek bilgisayarda çalışır.
+4. **50 MB demo provası** iki bilgisayar arasında.
+5. **`docs/PROTOCOL.md`** (öneri bölüm 7 + `AVATAR`).
+6. T2–T8 kararı (clumsy veya kısıt), sonra rapor Implementation/Testing/Results, slaytlar, prova.
 - PDF metni çıkarmak için: `py -3.12 -I ext.py <pdf> <çıktı.txt> <pylib>` (scratchpad'de, pypdf `--target` ile).
 
 ## Git notları
 - Bu repoda commit e-postası gizlilik için GitHub noreply adresi (`.git/config`'te yerel ayar). **Değiştirme.**
+- Mac'teki kopyada commit kimliğini kullanıcı kendisi seçti (yerel ayar, noreply değil); orada da değiştirme. Mac'te push `gh` (Homebrew, `/opt/homebrew/bin/gh`) girişiyle yapılıyor.
 - PDF'ler `.gitignore`'da (isim içeriyorlar, repo public).
 - Commit mesajı PowerShell'de here-string ile verilemiyor; mesajı geçici bir dosyaya yazıp `git commit -F <dosya>` kullan. Dosyayı **Write aracıyla, yeni bir dosya olarak** yaz ve commit'ten sonra sil: PowerShell 5.1 `Set-Content -Encoding utf8` başa BOM koyuyor, Write da var olan dosyanın BOM'unu koruyor (`277f9d9` ve `adcb989` başlıklarında BOM var, düzeltilmedi).
 
@@ -93,13 +120,19 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 - [x] 6: UDP keşif + heartbeat: `DiscoveryResponder`, `PresenceMonitor`, `Discovery`, `HeartbeatSender` (K3)
 - [x] 7: Dosya transferi: `FileSender`, `FileReceiver`, SHA-256, CLI'a `/send` (K4)
 - [x] 8: JavaFX GUI: `LanLinkApp`, `Launcher` (K5)
-- [ ] 9: JAR'lar. Client JAR'ı her işletim sisteminde ayrı derlenir.
+- [x] 9: JAR'lar. Client JAR'ı her işletim sisteminde ayrı derlenir. Windows sunucu + Mac client gerçek LAN'da çalıştı (2026-12-07).
+- [x] Ekstralar: profil fotoğrafı (`AVATAR`), ayrı özel sohbet penceresi, açık/koyu tema, sohbette resim önizlemesi (PR #1, #2).
 - [ ] Önemli metotların üstüne `// Kaynak: <link>` (uydurma link yok).
 
 **Test ve ölçüm**
-- [ ] Telefon hotspot'unda LAN denemesi. Windows Firewall'da Java'ya "Özel ağlar" izni verilecek.
+- [x] Gerçek LAN denemesi (aynı Wi-Fi, Windows sunucu + Mac client): keşif, sohbet, özel mesaj, dosya, profil fotoğrafı çalıştı.
+- [ ] T1 tamamla: 60 s RTT + 10 MB throughput, 5'er tekrar → `results/` (Mac'teki üye)
 - [ ] JUnit + LoadTest (T9: 3600/3600, duplicate 0) (K6)
-- [ ] T1–T8 ölçümleri, 5'er tekrar → `results/` (CSV), `captures/` (.pcapng)
+- [ ] Wireshark kaydı → `captures/` (.pcapng): handshake, FIN, LANLink mesajları, UDP broadcast
+- [ ] 50 MB dosyayla demo provası (iki bilgisayar)
+- [ ] T2–T8: netem yok → clumsy mi, raporda kısıt mı? Karar ekipte. Sonra 5'er tekrar → `results/`
 
 **Teslim**
-- [ ] İngilizce rapor, 10–12 slaytlık sunum, `docs/PROTOCOL.md`, README, 2 dakikalık demo videosu, prova (2026-12-07 akşamı)
+- [ ] `docs/PROTOCOL.md` (öneri bölüm 7 + `AVATAR`)
+- [ ] İngilizce rapor: Implementation, Testing, Results bölümleri (Introduction, Architecture, Protocol Design dolu)
+- [ ] 10–12 slaytlık sunum, 2 dakikalık demo videosu, prova (2026-12-07 akşamı); sunum 2026-12-08
