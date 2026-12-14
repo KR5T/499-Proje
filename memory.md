@@ -68,7 +68,7 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
   **Claude için:** GUI denemesinde Manuel IP'ye güvenme: keşif bir sunucu seçince Manuel IP temizlenir ve gerçek ağdaki sunucuya bağlanılır (2026-12-07'de deneme client'ı "ayse" yanlışlıkla KR5T'nin sunucusuna girdi).
 
 - [x] **Özel sohbet düzeni (2026-12-14, KR5T, `main`'e doğrudan, `5c46c17`):** özel sohbetteki dosyalar ana kanala düşmez; özel mesaj gelince pencere açılmaz, listede okunmamış rozeti çıkar.
-- [x] **Durum modları, susturma, herkese dosya (2026-12-14, Mac'ten, branch `feature/durum-susturma-herkese-dosya`):**
+- [x] **Durum modları, susturma, herkese dosya (2026-12-14, Mac'ten, `main`'e doğrudan, `28a4d84`):**
   - Protokole `STATUS` eklendi: `ONLINE` yeşil, `DND` (rahatsız etmeyin) kırmızı, `AFK` (uzakta) sarı, `INVISIBLE` renksiz gri halka. Sunucu görünmezleri başkalarına giden `USERS`'tan çıkarır. Ayrıntı `docs/PROTOCOL.md`'de.
   - GUI: solda "Durumum" seçici (hatırlanır). 5 dk hareketsizlikte otomatik AFK, fare/klavyeyle geri dönüş. DND'de gelen dosya teklifleri sorulmadan reddedilir.
   - Susturma sadece client'ta (protokolde yok): sağ tık veya "Sustur" butonu. Susturulanın mesajları gösterilmez, dosya teklifleri sessizce reddedilir. Liste `java.util.prefs`'te.
@@ -129,7 +129,7 @@ Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-
 ## Yapılacaklar
 
 **Ekip / organizasyon**
-- [ ] **Herkes kendi branch'inde çalışsın** (`feature/<iş>`), `main`'e PR ile birleştirilsin. Şimdiye kadarki commit'ler doğrudan `main`'e atıldı; bundan sonrası branch'le (Claude da).
+- [x] ~~Herkes kendi branch'inde çalışsın~~: **2026-12-14 kullanıcı kararı: Claude branch açmaz, doğrudan `main`'e commit + push eder** (kullanıcı istediğinde).
 - [ ] Kalan ekip üyelerini collaborator ekle.
 - [ ] K1–K6 görev dağılımında isimleri belirle. K1 (protokol) kimde? Henüz bilinmiyor.
 - [x] ~~Hocaya clumsy sorusu~~: gerek kalmadı, macOS dummynet kullanıldı (raporda açıklandı).
