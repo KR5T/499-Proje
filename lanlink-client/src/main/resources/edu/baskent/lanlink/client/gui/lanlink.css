@@ -5,6 +5,18 @@
 .peer-name { -fx-font-size: 15px; -fx-font-weight: bold; }
 .avatar-initial { -fx-text-fill: white; -fx-font-weight: bold; }
 
+/* Kullanıcı listesinde okunmamış özel mesaj sayısı. Rozet rengi buradan değişir: zemin #e5484d (kırmızı), yazı beyaz. */
+.unread-badge {
+    -fx-background-color: #e5484d;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 6 1 6;
+    -fx-min-width: 18;
+    -fx-alignment: center;
+}
+
 /* ---------- Koyu tema: arka plan koyu, bütün yazılar beyaz ---------- */
 .dark {
     -fx-base: #3a3d42;

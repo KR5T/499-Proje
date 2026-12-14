@@ -81,7 +81,8 @@ public class LanLinkApp extends Application implements ClientListener {
 
     // Yalnızca JavaFX thread'inden dokunulur
     private final Map<String, Image> avatars = new HashMap<>();                   // nick → fotoğraf
-    private final Map<String, PrivateChatWindow> pms = new HashMap<>();           // nick → açık özel pencere
+    private final Map<String, PrivateChatWindow> pms = new HashMap<>();           // nick → özel pencere (gizliyken de geçmişi tutar)
+    private final Map<String, Integer> unread = new HashMap<>();                  // nick → kapalı pencereye gelen okunmamış sayısı
 
     // Bağlan ekranı
     private final ObservableList<ServerInfo> servers = FXCollections.observableArrayList();
@@ -309,14 +310,22 @@ public class LanLinkApp extends Application implements ClientListener {
         userList.setCellFactory(v -> new ListCell<>() {
             @Override protected void updateItem(String u, boolean empty) {
                 super.updateItem(u, empty);
+                setText(null);
                 if (empty || u == null) {
-                    setText(null);
                     setGraphic(null);
-                } else {
-                    setText(u.equals(myNick) ? u + " (sen)" : u);
-                    setGraphic(avatarOf(u, 14));
-                    setGraphicTextGap(8);
+                    return;
                 }
+                Label name = new Label(u.equals(myNick) ? u + " (sen)" : u);
+                name.textFillProperty().bind(textFillProperty());   // seçilince hücreyle birlikte renk değiştirsin
+                HBox row = new HBox(8, avatarOf(u, 14), name, spacer());
+                row.setAlignment(Pos.CENTER_LEFT);
+                int n = unread.getOrDefault(u, 0);
+                if (n > 0) {                                         // özel pencere kapalıyken gelenler: sağda sayı
+                    Label badge = new Label(n > 99 ? "99+" : String.valueOf(n));
+                    badge.getStyleClass().add("unread-badge");
+                    row.getChildren().add(badge);
+                }
+                setGraphic(row);
             }
         });
         userList.setOnMouseClicked(e -> {                    // çift tıklama: özel sohbet penceresi
@@ -409,15 +418,13 @@ public class LanLinkApp extends Application implements ClientListener {
         self[0] = w;
         theme(w.stage.getScene().getRoot());
         w.setOnline(users.contains(peer));
-        PrivateChatWindow created = w;
-        w.stage.setOnHidden(e -> pms.remove(peer, created));
+        w.stage.setOnShown(e -> markRead(peer));          // kapatılınca pms'te kalır; açınca geçmiş yerinde
         pms.put(peer, w);
         return w;
     }
 
     private void sendPm(String to, String text) {
-        PrivateChatWindow w = pms.get(to);
-        if (w != null) w.append("Sen: " + text);
+        openPm(to).append("Sen: " + text);
         io.execute(() -> {
             try { client.sendChat(to, text); } catch (Exception e) { onError(500, e.getMessage()); }
         });
@@ -425,20 +432,33 @@ public class LanLinkApp extends Application implements ClientListener {
 
     private void closeAllPms() {
         new ArrayList<>(pms.values()).forEach(w -> w.stage.close());
+        pms.clear();
+        unread.clear();
     }
 
-    /** Dosya olaylarını ana sohbete, o kişiyle özel pencere açıksa oraya da yazar. */
+    /** Pencere kapalıysa açmaz; listede kişinin yanındaki okunmamış sayısını artırır. */
+    private void notifyUnread(String peer, PrivateChatWindow w) {
+        if (w.stage.isShowing()) return;
+        unread.merge(peer, 1, Integer::sum);
+        userList.refresh();
+    }
+
+    private void markRead(String peer) {
+        if (unread.remove(peer) != null) userList.refresh();
+    }
+
+    /** Dosya olayları yalnızca o kişiyle özel sohbete yazılır; ana kanal herkese açık konuşma içindir. */
     private void log(String peer, String line) {
-        chat.appendText(line + "\n");
-        PrivateChatWindow w = pms.get(peer);
-        if (w != null) w.append(line);
+        PrivateChatWindow w = openPm(peer);
+        w.append(line);
+        notifyUnread(peer, w);
     }
 
-    /** Resim dosyası: ana sohbette ve (açıksa) o kişinin özel penceresinde önizlemeyle gösterilir. */
+    /** Resim dosyası: o kişinin özel sohbetinde önizlemeyle gösterilir. */
     private void logImage(String peer, String caption, Path file) {
-        chat.appendImage(caption, file);
-        PrivateChatWindow w = pms.get(peer);
-        if (w != null) w.appendImage(caption, file);
+        PrivateChatWindow w = openPm(peer);
+        w.appendImage(caption, file);
+        notifyUnread(peer, w);
     }
 
     /** FileChooser → FileSender açar → FILE_OFFER; cevap onFileAnswer'da gelir. */
@@ -471,7 +491,7 @@ public class LanLinkApp extends Application implements ClientListener {
             }
             PrivateChatWindow w = openPm(from);
             w.append(from + ": " + text);
-            if (!w.stage.isShowing()) w.show();               // yeni konuşma: pencere kendiliğinden açılır
+            notifyUnread(from, w);                            // pencere kendiliğinden açılmaz, listede sayı çıkar
         });
     }
 
