@@ -1,5 +1,6 @@
 package edu.baskent.lanlink.client.gui;
 
+import edu.baskent.lanlink.common.UserStatus;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -59,7 +60,7 @@ final class PrivateChatWindow {
         root.setPadding(new Insets(12));
         stage.setScene(new Scene(root, 460, 400));
         stage.setTitle("Özel sohbet — " + peer);
-        setOnline(true);
+        setPresence(true, UserStatus.ONLINE);
     }
 
     void append(String line) { log.appendText(line); }
@@ -68,9 +69,9 @@ final class PrivateChatWindow {
 
     void setAvatar(Node avatar) { header.getChildren().set(0, avatar); }
 
-    /** Kişi çıkınca yazma kapanır, geri gelince açılır. */
-    void setOnline(boolean online) {
-        state.setText(online ? "çevrimiçi" : "çevrimdışı");
+    /** Kişi çıkınca (veya görünmez olunca) yazma kapanır, geri gelince açılır. */
+    void setPresence(boolean online, UserStatus status) {
+        state.setText(online ? LanLinkApp.statusText(status).toLowerCase(java.util.Locale.forLanguageTag("tr")) : "çevrimdışı");
         input.setDisable(!online);
         send.setDisable(!online);
         file.setDisable(!online);

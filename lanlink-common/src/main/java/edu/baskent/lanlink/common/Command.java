@@ -6,5 +6,6 @@ public enum Command {
     JOIN, MSG, LIST, USERS, PING, PONG,        // TCP 5050
     FILE_OFFER, FILE_ACCEPT, FILE_REJECT,
     AVATAR,                                    // profil fotoğrafı (base64 JPEG)
+    STATUS,                                    // durum: ONLINE, DND, AFK, INVISIBLE
     OK, ERR, BYE
 }

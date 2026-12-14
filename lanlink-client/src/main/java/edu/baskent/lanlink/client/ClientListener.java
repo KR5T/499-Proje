@@ -1,5 +1,7 @@
 package edu.baskent.lanlink.client;
 
+import edu.baskent.lanlink.common.UserStatus;
+
 import java.util.List;
 
 /** Ağ katmanının (LanLinkClient) dışarıya bildirdiği olaylar; CLI ve GUI bunu uygular. */
@@ -17,4 +19,15 @@ public interface ClientListener {
 
     /** Sunucu AVATAR komutunu tanımadı (eski sürüm sunucu). */
     default void onAvatarRejected() {}
+
+    /** Dosya teklifi; toAll = gönderen bunu herkese açık sohbetten herkese yolladı. */
+    default void onFileOffer(String from, String fileName, long size, String ip, int port, boolean toAll) {
+        onFileOffer(from, fileName, size, ip, port);
+    }
+
+    /** Bir kullanıcının durumu değişti (çevrimiçi, rahatsız etmeyin, uzakta, görünmez). CLI kullanmaz. */
+    default void onStatus(String nick, UserStatus status) {}
+
+    /** Sunucu STATUS komutunu tanımadı (eski sürüm sunucu). */
+    default void onStatusRejected() {}
 }

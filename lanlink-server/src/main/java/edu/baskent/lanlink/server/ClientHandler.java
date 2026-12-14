@@ -5,6 +5,7 @@ import edu.baskent.lanlink.common.ErrorCode;
 import edu.baskent.lanlink.common.Message;
 import edu.baskent.lanlink.common.Parser;
 import edu.baskent.lanlink.common.ProtocolException;
+import edu.baskent.lanlink.common.UserStatus;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -65,7 +66,11 @@ public class ClientHandler implements Runnable {
                 send(Message.of(Command.OK, "JOIN"));
                 registry.broadcastUsers();
                 registry.avatars().forEach((who, img) -> {           // yeni gelen, eskilerin fotoğraflarını alsın
-                    if (!who.equals(nick)) send(Message.of(Command.AVATAR, who, img));
+                    if (!who.equals(nick) && !registry.invisible(who)) send(Message.of(Command.AVATAR, who, img));
+                });
+                registry.statuses().forEach((who, st) -> {           // ve ONLINE dışındaki durumlarını
+                    if (!who.equals(nick) && st != UserStatus.ONLINE && st != UserStatus.INVISIBLE)
+                        send(Message.of(Command.STATUS, who, st));
                 });
             }
             case MSG -> {
@@ -79,14 +84,36 @@ public class ClientHandler implements Runnable {
                 catch (IllegalArgumentException e) { throw new ProtocolException(ErrorCode.BAD_REQUEST); }
                 registry.setAvatar(nick, img);
                 send(Message.of(Command.OK, "AVATAR"));
-                registry.broadcast(Message.of(Command.AVATAR, nick, img));
+                Message av = Message.of(Command.AVATAR, nick, img);
+                if (registry.invisible(nick)) send(av);           // görünmezken yalnızca kendine
+                else registry.broadcast(av);
             }
-            case LIST -> send(registry.usersMessage());           // sadece isteyene
+            case STATUS -> {                                      // ONLINE, DND, AFK, INVISIBLE
+                UserStatus st = UserStatus.parse(m.fields(1)[0]);
+                UserStatus old = registry.setStatus(nick, st);
+                send(Message.of(Command.OK, "STATUS"));
+                Message sm = Message.of(Command.STATUS, nick, st);
+                boolean wasHidden = old == UserStatus.INVISIBLE, hidden = st == UserStatus.INVISIBLE;
+                if (wasHidden != hidden) registry.broadcastUsers();   // görünmez olan listeden çıkar / geri gelir
+                if (hidden) {
+                    send(sm);
+                    return true;
+                }
+                registry.broadcast(sm);
+                String img = registry.avatars().get(nick);
+                if (wasHidden && img != null)                     // listeye dönünce fotoğrafı tekrar görünsün
+                    registry.broadcastExcept(nick, Message.of(Command.AVATAR, nick, img));
+            }
+            case LIST -> send(registry.usersMessageFor(nick));           // sadece isteyene
             case PING -> send(new Message(Command.PONG, m.rest()));
-            case FILE_OFFER -> {                                 // alıcı, ad, boyut, port
-                String[] f = m.fields(4);
+            case FILE_OFFER -> {                                 // alıcı, ad, boyut, port [ALL]
+                String[] f = m.rest().split(" ");
+                boolean toAll = f.length == 5 && f[4].equals("ALL");   // herkese açık sohbetten gönderildi
+                if (f.length != 4 && !toAll) throw new ProtocolException(ErrorCode.BAD_REQUEST);
                 String ip = socket.getInetAddress().getHostAddress();
-                target(f[0]).send(Message.of(Command.FILE_OFFER, nick, f[1], f[2], ip, f[3]));
+                Message offer = toAll ? Message.of(Command.FILE_OFFER, nick, f[1], f[2], ip, f[3], "ALL")
+                                      : Message.of(Command.FILE_OFFER, nick, f[1], f[2], ip, f[3]);
+                target(f[0]).send(offer);
                 send(Message.of(Command.OK, "FILE_OFFER"));
             }
             case FILE_ACCEPT, FILE_REJECT -> {                   // gönderen, ad

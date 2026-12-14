@@ -65,3 +65,13 @@
 .chat-view { -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: -fx-box-border; }
 .chat-line { -fx-text-fill: -fx-text-inner-color; }
 .dark .chat-line { -fx-text-fill: white; }
+
+/* Durum noktası avatarın sağ altında: kenarlık liste zemininde boşluk gibi görünsün */
+.status-dot { -fx-stroke: -fx-control-inner-background; -fx-stroke-width: 2; }
+.status-dot.online { -fx-fill: #23a55a; }
+.status-dot.dnd { -fx-fill: #e5484d; }
+.status-dot.afk { -fx-fill: #f0b232; }
+/* Görünmez: renksiz, yalnızca gri halka */
+.status-dot.invisible { -fx-fill: -fx-control-inner-background; -fx-stroke: #8a8e94; -fx-stroke-width: 2.5; }
+.muted-tag { -fx-text-fill: gray; -fx-font-size: 11px; }
+.dark .muted-tag { -fx-text-fill: #9a9da3; }

@@ -2,7 +2,7 @@
 
 > Bu repoda çalışan her Claude ve ekip üyesi için ortak not defteri.
 > **Yeni bir konuşmaya başlarken önce bunu oku.** İş bitince "Durum" ve "Yapılacaklar" bölümlerini güncelle.
-> Son güncelleme: 2026-12-07 (akşam)
+> Son güncelleme: 2026-12-14
 
 ## Çalışma kuralları (Claude için)
 - **Sormadan commit atma, push etme.** Soru sorulduysa sadece cevapla. Dosya değişikliği, commit ve push için ayrı ayrı onay al.
@@ -66,6 +66,15 @@ Başarılıysa sonda `BUILD SUCCESS` yazar. Çıktılar: `lanlink-server/target/
 
 - [x] **Sohbette resim önizlemesi (2026-12-07, branch `feature/sohbette-resim`):** sohbet alanı TextArea yerine `ChatView` (satırlar + resim). Dosya aktarımı başarılı ve uzantı jpg/jpeg/png/gif/bmp ise iki tarafta da önizleme (240 px), tıklayınca ayrı pencerede büyük. Protokol değişmedi, sunucu güncellemesi gerekmez.
   **Claude için:** GUI denemesinde Manuel IP'ye güvenme: keşif bir sunucu seçince Manuel IP temizlenir ve gerçek ağdaki sunucuya bağlanılır (2026-12-07'de deneme client'ı "ayse" yanlışlıkla KR5T'nin sunucusuna girdi).
+
+- [x] **Özel sohbet düzeni (2026-12-14, KR5T, `main`'e doğrudan, `5c46c17`):** özel sohbetteki dosyalar ana kanala düşmez; özel mesaj gelince pencere açılmaz, listede okunmamış rozeti çıkar.
+- [x] **Durum modları, susturma, herkese dosya (2026-12-14, Mac'ten, branch `feature/durum-susturma-herkese-dosya`):**
+  - Protokole `STATUS` eklendi: `ONLINE` yeşil, `DND` (rahatsız etmeyin) kırmızı, `AFK` (uzakta) sarı, `INVISIBLE` renksiz gri halka. Sunucu görünmezleri başkalarına giden `USERS`'tan çıkarır. Ayrıntı `docs/PROTOCOL.md`'de.
+  - GUI: solda "Durumum" seçici (hatırlanır). 5 dk hareketsizlikte otomatik AFK, fare/klavyeyle geri dönüş. DND'de gelen dosya teklifleri sorulmadan reddedilir.
+  - Susturma sadece client'ta (protokolde yok): sağ tık veya "Sustur" butonu. Susturulanın mesajları gösterilmez, dosya teklifleri sessizce reddedilir. Liste `java.util.prefs`'te.
+  - **Herkese dosya:** ana penceredeki "Dosya gönder" eskiden listede seçili kişiye gidiyordu (kimse seçili değilse uyarı veriyordu). Artık herkese gidiyor: her alıcıya ayrı port ve sonunda `ALL` olan `FILE_OFFER`. Alıcı bunu ana pencerede görür.
+  - **Sunucu da değişti:** durumlar ve herkese dosya için sunucu bu sürümle yeniden derlenmeli. Eski sunucu `STATUS`'a 400 döner; client "desteklemiyor" yazar. Eski sunucu `... ALL` teklifini bozar.
+  - 70 test yeşil (3 yeni sunucu testi).
 
 ## Öneriye göre durum (2026-12-07)
 Kaynak: *CSE 499 Project Proposal Revised – LANLink* PDF'i (14 sayfa, 2026-10-20; repoda yok, `.gitignore`'da, isim ve öğrenci no içeriyor). Görev dağılımı (kim hangi modül/test) o PDF'in 9. bölümünde; isimler public repoya yazılmıyor.

@@ -18,7 +18,7 @@ The constants are defined once in `lanlink-common/.../Constants.java`.
 - **UDP prefix:** every UDP datagram starts with `LANLINK/1 `. Datagrams without this prefix are ignored, so unrelated broadcast traffic on port 5051 is harmless.
 - **Nicknames:** 3–16 characters from `[A-Za-z0-9_]`.
 - **Replies:**
-  - `JOIN`, `AVATAR`, `FILE_OFFER`, `FILE_ACCEPT` and `FILE_REJECT` are answered with `OK <command>` or `ERR`.
+  - `JOIN`, `AVATAR`, `STATUS`, `FILE_OFFER`, `FILE_ACCEPT` and `FILE_REJECT` are answered with `OK <command>` or `ERR`.
   - `LIST` is answered with `USERS`.
   - `PING` is answered with `PONG`.
   - `MSG` gets a reply only if it fails (`ERR`).
@@ -59,17 +59,20 @@ text        = *(VCHAR / SP)
 | `USERS` | S → C | `USERS <nick,nick,...>`, sorted alphabetically | `USERS ali,ayse,mert` |
 | `PING` | C → S | `PING <seq> <sendTimeMs>` | `PING 7 1729411200123` |
 | `PONG` | S → C | `PONG <seq> <sendTimeMs>`, echoed unchanged | `PONG 7 1729411200123` |
-| `FILE_OFFER` (send) | C → S | `FILE_OFFER <to> <fileName> <sizeBytes> <dataPort>` | `FILE_OFFER ayse report.pdf 10485760 6001` |
-| `FILE_OFFER` (deliver) | S → C | `FILE_OFFER <from> <fileName> <sizeBytes> <ip> <dataPort>` | `FILE_OFFER ali report.pdf 10485760 192.168.1.31 6001` |
+| `FILE_OFFER` (send) | C → S | `FILE_OFFER <to> <fileName> <sizeBytes> <dataPort> [ALL]` | `FILE_OFFER ayse report.pdf 10485760 6001` |
+| `FILE_OFFER` (deliver) | S → C | `FILE_OFFER <from> <fileName> <sizeBytes> <ip> <dataPort> [ALL]` | `FILE_OFFER ali report.pdf 10485760 192.168.1.31 6001` |
 | `FILE_ACCEPT` / `FILE_REJECT` | C → S → C | `FILE_ACCEPT <from> <fileName>` | `FILE_ACCEPT ali report.pdf` |
 | `AVATAR` (send) | C → S | `AVATAR <base64-jpeg>` | `AVATAR /9j/4AAQSkZJRg...` |
 | `AVATAR` (deliver) | S → C | `AVATAR <nick> <base64-jpeg>` | `AVATAR ali /9j/4AAQSkZJRg...` |
+| `STATUS` (send) | C → S | `STATUS <ONLINE or DND or AFK or INVISIBLE>` | `STATUS DND` |
+| `STATUS` (deliver) | S → C | `STATUS <nick> <state>` | `STATUS ali DND` |
 | `OK` / `ERR` | S → C | `OK <command>` · `ERR <code> <reason>` | `ERR 409 NICK_TAKEN` |
 | `BYE` | C → S | `BYE` | `BYE` |
 
 **When the server sends `USERS`:**
 - after `LIST`, to the client that asked;
-- to every client whenever someone joins or leaves (`JOIN`, `BYE`, a dropped connection, or a missed-heartbeat timeout).
+- to every client whenever someone joins or leaves (`JOIN`, `BYE`, a dropped connection, or a missed-heartbeat timeout), and when someone becomes invisible or stops being invisible.
+- Each client gets its own view: users whose status is `INVISIBLE` are left out of everyone's list except their own.
 
 **`PING`/`PONG`:** `PING` is allowed before `JOIN`. The client computes RTT = time the `PONG` arrives − `sendTimeMs`.
 
@@ -81,6 +84,18 @@ text        = *(VCHAR / SP)
 - Right after a successful `JOIN`, the server sends the newcomer the stored photos of all other users.
 - A photo is forgotten when its owner leaves.
 - A server that predates `AVATAR` answers `ERR 400`. The client treats that as "photos not supported" and continues normally.
+
+**`FILE_OFFER ... ALL`:** added after the proposal. The optional last field `ALL` marks a file sent from the public chat. The data still goes peer-to-peer, so the sender opens one data port and sends one `FILE_OFFER` per recipient. The server forwards the `ALL` marker unchanged. The receiver shows the transfer in the public chat instead of the private one. Any other fifth field gets `ERR 400`.
+
+**`STATUS`:** added after the proposal.
+- States: `ONLINE` (default, green), `DND` "do not disturb" (red), `AFK` "away" (yellow), `INVISIBLE` (no colour).
+- The server stores one state per nick, replies `OK STATUS`, then broadcasts `STATUS <nick> <state>` to everyone, including the sender.
+- `INVISIBLE` is sent only back to its owner. Everyone else gets a new `USERS` list without that nick and does not receive that user's `AVATAR`. An invisible user can still send messages and files.
+- When a user leaves `INVISIBLE`, the server sends the new `USERS` list, then the `STATUS`, then the stored `AVATAR` again to the others.
+- Right after a successful `JOIN`, the server sends the newcomer every state other than `ONLINE` and `INVISIBLE`.
+- An unknown state gets `ERR 400`. A server that predates `STATUS` also answers `ERR 400`. The client treats that as "statuses not supported".
+- The GUI client applies two local rules. In `DND` it rejects incoming file offers automatically, without asking. After 5 minutes without mouse or keyboard input, it switches from `ONLINE` to `AFK`, and switches back on the next input.
+- Muting a user is a client-side feature and is not part of the protocol. The client hides that user's messages and rejects their file offers without showing them.
 
 ### 2.3 File data connection
 

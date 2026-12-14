@@ -2,9 +2,11 @@ package edu.baskent.lanlink.client;
 
 import edu.baskent.lanlink.common.Command;
 import edu.baskent.lanlink.common.Constants;
+import edu.baskent.lanlink.common.ErrorCode;
 import edu.baskent.lanlink.common.Message;
 import edu.baskent.lanlink.common.Parser;
 import edu.baskent.lanlink.common.ProtocolException;
+import edu.baskent.lanlink.common.UserStatus;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -34,7 +36,8 @@ public class LanLinkClient {
     private int port;
     private HeartbeatSender heartbeat;
     private volatile String avatar;                           // base64 JPEG; JOIN onaylanınca gönderilir
-    private volatile boolean joinOk, avatarPending;
+    private volatile boolean joinOk, avatarPending, statusPending;
+    private volatile UserStatus status = UserStatus.ONLINE;  // ONLINE dışındaysa JOIN onaylanınca gönderilir
     int heartbeatUdpPort = Constants.UDP_PORT;                // testler kendi UDP portunu ve
     long heartbeatIntervalMs = Constants.HEARTBEAT_INTERVAL_MS; // daha kısa aralığı verir
 
@@ -115,15 +118,26 @@ public class LanLinkClient {
                     listener.onAvatarRejected();
                     return;
                 }
+                if (statusPending && f[0].equals("400")) {      // eski sunucu STATUS'u bilmiyor
+                    statusPending = false;
+                    listener.onStatusRejected();
+                    return;
+                }
                 listener.onError(Integer.parseInt(f[0]), f[1]);
             }
             case PONG -> {
                 String[] f = m.fields(2);
                 listener.onRtt(Long.parseLong(f[0]), System.currentTimeMillis() - Long.parseLong(f[1]));
             }
-            case FILE_OFFER -> {
-                String[] f = m.fields(5);
-                listener.onFileOffer(f[0], f[1], Long.parseLong(f[2]), f[3], Integer.parseInt(f[4]));
+            case FILE_OFFER -> {                                 // gönderen, ad, boyut, ip, port [ALL]
+                String[] f = m.rest().split(" ");
+                boolean toAll = f.length == 6 && f[5].equals("ALL");
+                if (f.length != 5 && !toAll) throw new ProtocolException(ErrorCode.BAD_REQUEST);
+                listener.onFileOffer(f[0], f[1], Long.parseLong(f[2]), f[3], Integer.parseInt(f[4]), toAll);
+            }
+            case STATUS -> {
+                String[] f = m.fields(2);
+                listener.onStatus(f[0], UserStatus.parse(f[1]));
             }
             case FILE_ACCEPT, FILE_REJECT -> {
                 String[] f = m.fields(2);
@@ -133,7 +147,9 @@ public class LanLinkClient {
                 if (m.rest().equals("JOIN")) {                   // yeniden bağlanınca da fotoğraf tekrar gider
                     joinOk = true;
                     if (avatar != null) sendAvatarQuietly();
+                    if (status != UserStatus.ONLINE) sendStatusQuietly();
                 } else if (m.rest().equals("AVATAR")) avatarPending = false;
+                else if (m.rest().equals("STATUS")) statusPending = false;
             }
             case AVATAR -> {
                 String[] f = m.fields(2);
@@ -160,6 +176,22 @@ public class LanLinkClient {
         }
     }
 
+    /** Durumu ayarlar; bağlıysa hemen, değilse JOIN onaylanınca gönderilir. */
+    public void setStatus(UserStatus s) throws IOException {
+        status = s;
+        if (joinOk) {
+            statusPending = true;
+            send(Message.of(Command.STATUS, s));
+        }
+    }
+
+    private void sendStatusQuietly() {
+        try {
+            statusPending = true;
+            send(Message.of(Command.STATUS, status));
+        } catch (IOException ignored) { /* bağlantı koptuysa okuma döngüsü bildirir */ }
+    }
+
     private void sendAvatarQuietly() {
         try {
             avatarPending = true;
@@ -172,8 +204,12 @@ public class LanLinkClient {
     public void ping(long seq) throws IOException { send(Message.of(Command.PING, seq, System.currentTimeMillis())); }
 
     /** FILE_OFFER <alıcı> <ad> <boyut> <dataPort>; sunucu gönderenin IP'sini ekleyip alıcıya iletir. */
-    public void offerFile(String to, FileSender sender) throws IOException {
-        send(Message.of(Command.FILE_OFFER, to, sender.name(), sender.size(), sender.port()));
+    public void offerFile(String to, FileSender sender) throws IOException { offerFile(to, sender, false); }
+
+    /** toAll: herkese açık sohbetten gönderildi; alıcı bunu ana pencerede gösterir. Her alıcıya ayrı teklif gider. */
+    public void offerFile(String to, FileSender sender, boolean toAll) throws IOException {
+        if (toAll) send(Message.of(Command.FILE_OFFER, to, sender.name(), sender.size(), sender.port(), "ALL"));
+        else send(Message.of(Command.FILE_OFFER, to, sender.name(), sender.size(), sender.port()));
     }
 
     /** Gelen teklife cevap: FILE_ACCEPT / FILE_REJECT <gönderen> <ad>. */

@@ -148,4 +148,55 @@ class ServerCoreTest {
             }
         }
     }
+
+    @Test void statusIsBroadcastAndSentToNewcomers() throws IOException {
+        try (Peer ali = joined("ali"); Peer ayse = joined("ayse")) {
+            assertEquals("USERS ali,ayse", ali.hear());
+            ali.say("STATUS DND");
+            assertEquals("OK STATUS", ali.hear());
+            assertEquals("STATUS ali DND", ali.hear());
+            assertEquals("STATUS ali DND", ayse.hear());
+
+            ali.say("STATUS UYKUDA");
+            assertEquals("ERR 400 BAD_REQUEST", ali.hear());
+
+            try (Peer mert = joined("mert")) {                 // sonradan gelen, ali'nin durumunu JOIN'den sonra alır
+                assertEquals("STATUS ali DND", mert.hear());
+            }
+        }
+    }
+
+    @Test void invisibleUserIsHiddenFromOthers() throws IOException {
+        try (Peer ali = joined("ali"); Peer ayse = joined("ayse")) {
+            assertEquals("USERS ali,ayse", ali.hear());
+            ali.say("STATUS INVISIBLE");
+            assertEquals("OK STATUS", ali.hear());
+            assertEquals("USERS ali,ayse", ali.hear());        // kendini görür
+            assertEquals("USERS ayse", ayse.hear());           // başkası görmez
+            assertEquals("STATUS ali INVISIBLE", ali.hear());  // durum yalnızca kendisine
+
+            ayse.say("LIST");
+            assertEquals("USERS ayse", ayse.hear());
+
+            ali.say("MSG ayse gizliden selam");                // görünmezken de yazabilir
+            assertEquals("MSG ali PM gizliden selam", ayse.hear());
+
+            ali.say("STATUS ONLINE");
+            assertEquals("OK STATUS", ali.hear());
+            assertEquals("USERS ali,ayse", ayse.hear());       // listeye geri döner
+            assertEquals("STATUS ali ONLINE", ayse.hear());
+        }
+    }
+
+    @Test void publicFileOfferKeepsAllMarker() throws IOException {
+        try (Peer ali = joined("ali"); Peer ayse = joined("ayse")) {
+            assertEquals("USERS ali,ayse", ali.hear());
+            ali.say("FILE_OFFER ayse foto.jpg 1234 6001 ALL");
+            assertEquals("OK FILE_OFFER", ali.hear());
+            assertEquals("FILE_OFFER ali foto.jpg 1234 127.0.0.1 6001 ALL", ayse.hear());
+
+            ali.say("FILE_OFFER ayse foto.jpg 1234 6001 HERKES");
+            assertEquals("ERR 400 BAD_REQUEST", ali.hear());
+        }
+    }
 }
